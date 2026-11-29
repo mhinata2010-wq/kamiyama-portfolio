@@ -39,13 +39,14 @@ if (zoneVideo) {
     retry.hidden = false;
   };
   // Keep seeking usable when the video itself, rather than its timeline, has focus.
-  zoneVideo.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', (event) => {
+    if (document.activeElement !== zoneVideo) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !Number.isFinite(zoneVideo.duration)) return;
     event.preventDefault();
     const step = event.key === 'ArrowRight' ? 5 : -5;
     zoneVideo.currentTime = Math.max(0, Math.min(zoneVideo.duration, zoneVideo.currentTime + step));
-  });
+  }, { capture: true });
   zoneVideo.addEventListener('error', showError);
   zoneVideo.addEventListener('loadedmetadata', clearError);
   retry.addEventListener('click', () => {
