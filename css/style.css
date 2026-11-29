@@ -1438,11 +1438,17 @@ button {
 @media(prefers-reduced-motion:reduce){.product-work__link{transition:none}}
 
 
-/* ZONE motion study */
+/* Selected design works */
+.portfolio-practice-label{margin:24px 0 10px;font-size:.78rem;font-weight:600;color:#34576a}
+.portfolio-practice-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.portfolio-practice-list li{padding:6px 10px;border:1px solid #cbdde5;background:#fff;color:#24536b;font-size:.76rem;border-radius:3px}
+.selected-design{margin-bottom:64px}
+.selected-design__header{max-width:680px;margin-bottom:28px}
 .design-project{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,4vw,48px);align-items:center;background:#fff;border:1px solid #dceaf0;border-radius:6px;padding:clamp(16px,3vw,32px);margin:0 0 24px;scroll-margin-top:88px}
 .design-project__figure{margin:0;min-width:0}
 .design-project__media{display:grid;place-items:center;min-height:150px;aspect-ratio:16/10;overflow:hidden;background:#eaf0f2;border-radius:4px}
 .design-project__media--motion{aspect-ratio:982/558;background:#101a39;color:white}
+.design-project__media--model{aspect-ratio:1450/700}
 .design-project__media video,.design-project__media img{width:100%;height:100%;object-fit:contain;display:block;min-width:0}
 .design-project__media [hidden]{display:none!important}
 .design-project__fallback{padding:24px;text-align:center;font-size:.85rem}
@@ -1453,6 +1459,10 @@ button {
 .design-project__facts div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
 .design-project__facts dt{font-size:.76rem;color:#50636c}
 .design-project__facts dd{font-size:.8rem;color:#334952;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.design-project__process{padding:clamp(16px,3vw,28px);background:#f0f6f8;border-radius:4px;display:grid;gap:12px}
+.design-project__process>div{font-size:.75rem;color:#50636c;border-top:1px solid #cadce3;padding:12px 0 0}
+.design-project__process strong{display:inline-block;color:#01579b;margin-left:8px;font-size:.95rem}
+.design-project__process small{display:block;margin-top:5px;font-size:.78rem;color:#44535a}
 @media(max-width:900px){.design-project{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.design-project__facts div{grid-template-columns:1fr;gap:2px}.design-project__media{min-height:110px}}
 
