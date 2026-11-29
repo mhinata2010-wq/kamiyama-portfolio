@@ -181,6 +181,34 @@
         <p class="section__title-ja">作品集</p>
       </div>
 
+        <article id="motion-design" class="design-project" aria-labelledby="motion-design-title">
+          <figure class="design-project__figure">
+            <div class="design-project__media design-project__media--motion">
+              <video id="zone-video" controls playsinline preload="metadata" width="982" height="558"
+                poster="images/zone-poster.jpg" src="media/zone-motion.mp4" tabindex="0"
+                aria-label="ZONE — 集中と鼓動の可視化" aria-describedby="zone-caption zone-description">
+                お使いのブラウザは動画の再生に対応していません。
+                <a href="media/zone-motion.mp4">映像ファイルを開く</a>
+              </video>
+              <p class="design-project__fallback" id="zone-error" role="status" hidden></p>
+              <button class="design-project__retry" type="button" data-zone-retry hidden>再読み込み</button>
+            </div>
+            <figcaption id="zone-caption">Motion Study / 14.248秒 · 音声あり。再生・停止・シーク・全画面表示は動画内の操作から。</figcaption>
+          </figure>
+          <div class="design-project__body">
+            <p class="work-card__tag">Motion Design</p>
+            <h4 id="motion-design-title" class="design-project__title">ZONE — 集中と鼓動の可視化</h4>
+            <p id="zone-description">陸上競技で経験した「ゾーン」をテーマに、集中へと意識が移り変わる感覚を映像で表現しています。青いグリッド上で円の伸縮と心電図を想起させる白線の動きを組み合わせ、鼓動、集中、静けさと緊張の関係を探っています。</p>
+            <dl class="design-project__facts">
+              <div><dt>制作ソフト</dt><dd>Adobe After Effects</dd></div>
+              <div><dt>制作年</dt><dd>2026年</dd></div>
+              <div><dt>尺</dt><dd>14.248秒</dd></div>
+              <div><dt>担当</dt><dd>コンセプト・映像設計・モーション制作</dd></div>
+              <div><dt>状態</dt><dd>Motion Study / 制作途中</dd></div>
+            </dl>
+          </div>
+        </article>
+
       <div class="type-series" aria-labelledby="type-series-title">
         <div class="type-series__header">
           <p class="work-card__tag">Photography × Typography</p>
@@ -352,6 +380,7 @@
   </div>
 
   <script src="js/main.js"></script>
+  <script src="js/portfolio-media.js" defer></script>
 </body>
 
 </html>
