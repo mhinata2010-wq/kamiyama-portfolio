@@ -1,0 +1,19 @@
+name: Portfolio quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check js/renewal.js && node --check scripts/build.mjs && node --check scripts/content.mjs
+      - run: node scripts/build.mjs
+      - run: git diff --exit-code
+      - run: python3 scripts/validate.py
