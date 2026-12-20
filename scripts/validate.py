@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent.parent
 # verify the binaries also exist; --source-only is used for API-only staging.
 import sys
 original = {"images/hero.jpg", "images/profile.jpg", "images/work01.jpg", "images/work02.jpg", "images/tokyo.webp", "images/bicycle.webp", "images/surveying.webp", "images/nature.webp", "images/railway-crossing.webp", "images/zone-poster.jpg", "media/zone-motion.mp4"}
-origin = "https://kamiyama-portfolio.vercel.app"
+origin = "https://kamiyama-portfoliomiyaji.vercel.app"
 class Page(HTMLParser):
     def __init__(self):
         super().__init__()
