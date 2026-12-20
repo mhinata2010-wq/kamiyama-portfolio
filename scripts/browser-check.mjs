@@ -9,6 +9,16 @@ await mkdir('test-artifacts',{recursive:true});
 try {
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage();
+ await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+ assert.equal(await page.locator('.opening').count(),1);
+ assert.equal(await page.locator('.opening').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('portfolio-opening-v3')),'1');
+ await page.screenshot({path:'test-artifacts/opening-desktop.png',animations:'allow'});
+ await page.waitForFunction(()=>!document.documentElement.classList.contains('intro-active'),{},{timeout:3500});
+ assert.equal(await page.locator('.hero-mosaic .hero-tile:visible').count(),3);
+ await page.reload({waitUntil:'domcontentloaded'});
+ assert.equal(await page.locator('html.intro-active').count(),0);
+ report.push('Opening: decorative split curtain, auto-cleanup, first visit only, three project entry links');
  page.on('pageerror',e=>errors.push(e.message));
  async function visit(path){
    const response=await page.goto(base+path,{waitUntil:'load'});
@@ -63,12 +73,16 @@ try {
  await page.emulateMedia({reducedMotion:'reduce'});
  await visit('/');
  assert.equal(await page.locator('#motion-toggle').isVisible(),false);
+ assert.equal(await page.locator('.opening').isVisible(),false);
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'test-artifacts/home-mobile.png',fullPage:true,animations:'disabled'});
  await visit('/works/');
  await page.screenshot({path:'test-artifacts/works-mobile.png',fullPage:true,animations:'disabled'});
  const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const fallback=await noJS.newPage();
+ await fallback.goto(base+'/');
+ assert.equal(await fallback.locator('.opening').isVisible(),false);
+ assert.equal(await fallback.locator('.hero-tile:visible').count(),3);
  await fallback.goto(base+'/works/');
  assert.equal(await fallback.locator('.project-card:visible').count(),5);
  await fallback.locator('[data-project="zone"] a').click();

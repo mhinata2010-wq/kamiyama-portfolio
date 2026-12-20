@@ -98,3 +98,36 @@ function media(){
  if(video.error)show();
 }
 identity();works();process();media();
+
+// First-entry curtain is a fixed, decorative layer only. Text and links are never disabled.
+function opening(){
+ const html=document.documentElement,screen=document.querySelector('.opening');
+ if(!screen||!html.classList.contains('intro-active'))return;
+ const clear=()=>html.classList.remove('intro-active');
+ const finish=e=>{if(e.target===screen&&e.animationName==='opening-end')clear()};
+ screen.addEventListener('animationend',finish);
+ // The timeout is a fail-safe for stalled or disabled CSS animation, not a loading gate.
+ setTimeout(clear,1600);
+ motion.addEventListener('change',()=>{if(motion.matches)clear()});
+ addEventListener('pagehide',clear,{once:true});
+}
+function storytelling(){
+ const progress=document.querySelector('.reading-progress');
+ let frame=0;
+ function update(){
+   frame=0;
+   const maximum=document.documentElement.scrollHeight-innerHeight;
+   if(progress)progress.style.transform='scaleX('+Math.max(0,Math.min(1,maximum>0?scrollY/maximum:0))+')';
+ }
+ function request(){if(!frame)frame=requestAnimationFrame(update)}
+ addEventListener('scroll',request,{passive:true});addEventListener('resize',request);update();
+ if(!motion.matches&&'IntersectionObserver'in window){
+   const observer=new IntersectionObserver(entries=>{
+     for(const e of entries){if(e.isIntersecting){e.target.classList.add('motion-entered');observer.unobserve(e.target)}}
+   },{threshold:.12,rootMargin:'0px 0px -30px'});
+   document.querySelectorAll('.project-card,.process-list').forEach(n=>observer.observe(n));
+   addEventListener('pagehide',()=>observer.disconnect(),{once:true});
+ }
+ addEventListener('pagehide',()=>{if(frame)cancelAnimationFrame(frame)},{once:true});
+}
+opening();storytelling();
