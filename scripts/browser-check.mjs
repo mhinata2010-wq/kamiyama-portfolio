@@ -29,6 +29,12 @@ try {
  await page.screenshot({path:'test-artifacts/room-fieldnote.png',animations:'disabled'});
  await page.keyboard.press('Escape');
  await page.waitForSelector('[data-state="Idle"]',{timeout:6000});
+ await page.locator('[data-building-link="b-zone"]').click();
+ await page.waitForSelector('[data-state="Room"]',{timeout:12000});
+ await page.locator('[data-room-detail="b-zone"]').click();
+ await page.waitForURL('**/works/zone/');
+ await page.goBack();
+ await page.waitForSelector('[data-state="Idle"]',{timeout:15000});
  report.push('Architecture: WebGL construction, 7 links, keyboard entry, camera/room, Escape exit');
  page.on('pageerror',e=>errors.push(e.message));
  async function visit(path){
@@ -58,6 +64,7 @@ try {
  await page.getByRole('button',{name:'すべて',exact:true}).click();
  await page.getByRole('button',{name:'Index',exact:true}).click();
  assert.ok(await page.locator('.project-grid.index').count());
+ assert.equal(await page.locator('.index-facts:visible').count(),5);
  await page.getByRole('button',{name:'Grid',exact:true}).click();
  await page.locator('[data-project="fieldnote"] a').click();
  await page.waitForURL('**/works/fieldnote/');

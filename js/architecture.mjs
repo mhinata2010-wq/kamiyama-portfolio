@@ -3,6 +3,7 @@ import {coloredBuildings,constructionOrder,frame,openings,palette} from './archi
 const stage=document.querySelector('[data-architecture-stage]');
 if(stage) initialize().catch(()=>fallback());
 function fallback(){
+ document.documentElement.classList.remove('architecture-loading');
  stage.dataset.state='ErrorFallback';
  stage.classList.remove('webgl-ready');
  stage.querySelector('#architecture-skip').hidden=true;
@@ -167,9 +168,10 @@ async function initialize(){
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();destroyed=true;if(raf)cancelAnimationFrame(raf);fallback()});
  addEventListener('pagehide',e=>{if(raf)cancelAnimationFrame(raf);raf=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);renderer.dispose()}});
  addEventListener('pageshow',e=>{if(e.persisted){let back=null;try{back=sessionStorage.getItem('architecture-return');sessionStorage.removeItem('architecture-return')}catch{}if(back||currentRoom)closeRoom();draw();request()}});
- resize();stage.classList.add('webgl-ready');
+ const animateFirst=document.documentElement.classList.contains('architecture-loading');
+ resize();stage.classList.add('webgl-ready');document.documentElement.classList.remove('architecture-loading');
  let back=null,seen=false;try{back=sessionStorage.getItem('architecture-return');sessionStorage.removeItem('architecture-return');seen=!!sessionStorage.getItem('architecture-seen');sessionStorage.setItem('architecture-seen','1')}catch{}
  if(back&&models.has(back)){complete();apply(focusPose(models.get(back)));closeRoom();return}
- if(media.matches||seen){complete();return}
+ if(media.matches||seen||!animateFirst){complete();return}
  for(const m of models.values())construct(m,0);setState('Constructing');skip.hidden=false;elapsed=0;draw();request();
 }

@@ -82,3 +82,15 @@ body{background:var(--bg);color:var(--ink)}
 .architecture-copy h1 span{color:var(--sand)}
 .architecture-theme,.architecture-brand,.architecture-description{color:#251123}
 .room-type{background:var(--sand);border-left:8px solid var(--room-accent)}
+/* Do not show a completed static scene and then remove it on the first animated load.
+   Slow/failed WebGL load reveals the static view after the independent fail-safe. */
+.architecture-loading .architecture-stage:not(.webgl-ready) .architecture-fallback{visibility:hidden}
+.architecture-room .field-diagram{color:#111827}
+.architecture-room .field-diagram .diagram-header,.architecture-room .field-diagram .task,.architecture-room .field-diagram .bar-row{color:#111827}
+.architecture-overlay{left:20px;right:auto}
+.index-facts{display:none}
+.project-grid.index .index-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;font-size:12px;color:var(--muted);margin:12px 0 0}
+.index-facts dt{font-weight:750;color:var(--ink)}
+.index-facts dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:720px){.architecture-overlay{left:8px;right:auto}.project-grid.index .index-facts{grid-template-columns:1fr;gap:3px}}
+@media(min-width:721px) and (max-width:900px){.architecture-hero{grid-template-columns:1fr;min-height:0}.architecture-copy{padding:40px 36px 22px}.architecture-kicker{margin-bottom:24px}.architecture-copy h1{font-size:clamp(4rem,10vw,6rem)}.architecture-stage{height:560px}.architecture-theme{margin-top:20px}.architecture-actions{margin-top:16px}}
