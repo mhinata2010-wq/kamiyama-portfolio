@@ -48,7 +48,7 @@ pages = {}
 references = 0
 assets = set()
 for file in sorted(root.rglob("*.html")):
-    if "node_modules" in file.parts: continue
+    if "node_modules" in file.parts or "dist" in file.parts: continue
     rel = file.relative_to(root).as_posix()
     url = "/" + rel.replace("index.html", "") if rel.endswith("index.html") else "/" + rel
     p = Page()

@@ -1,12 +1,12 @@
-# Hinata Miyaji Portfolio
+# Hinata Miyaji — Architectural Portfolio
+Static, search-friendly portfolio with procedural Three.js architecture, project exhibition rooms and separate case study pages.
 
-Static HTML portfolio, with native browser motion, case studies and linked capabilities. Existing images and video are retained in their original paths.
+## Develop
+- Node.js 22 recommended.
+- `npm ci`
+- `npm run build` generates static HTML and the deployable `dist/` (including same-origin Three.js modules).
+- `python3 -m http.server 8000 --directory dist`
+- `npm run lint`, `npm run typecheck`, `npm test`, `python3 scripts/validate.py`.
 
-## Development
-- Node.js 18+; no external dependencies.
-- `node scripts/build.mjs`: generate static HTML, sitemap and robots from the content module.
-- `python3 -m http.server 8000`: serve locally at http://localhost:8000/.
-- `node --check js/renewal.js` and `python3 scripts/validate.py`: validate source and generated pages.
-
-## Adding a project
-Update `scripts/content.mjs` using only verified and approved content, add any real media under images/ or media/, and register related skills. Run the build and validator. Each project receives its own index page, canonical URL and links from the archive and associated skill pages. See docs/RENEWAL.md.
+## Add a project
+Add confirmed, approved content in `scripts/content.mjs`, corresponding actual media, associated skills and a building data entry in `js/architecture-data.mjs`. The color allocator uses projected adjacency and OKLab face separation. Review the resulting scene and run tests; no unpublished works or fabricated evidence. See `docs/ARCHITECTURE.md`.
