@@ -5,8 +5,13 @@ import { coloredBuildings, constructionOrder } from '../js/architecture-data.mjs
 const tourIds=constructionOrder(coloredBuildings).map(b=>b.id);
 async function scrollRoom(page,i){
  await page.evaluate(({i,n})=>{const j=document.querySelector('[data-architecture-journey]'),h=j.querySelector('.architecture-hero');window.scrollTo({top:scrollY+j.getBoundingClientRect().top+(j.offsetHeight-h.offsetHeight)*(i+.87)/(n+1),behavior:'instant'})},{i,n:tourIds.length});
- await page.waitForSelector('[data-state="Tour"]');
- await page.waitForSelector('[data-room="'+tourIds[i]+'"]:not([hidden])');
+ // The scroll listener is requestAnimationFrame-scheduled. Wait for the
+ // expected physical crossing and mounted interactive board together; merely
+ // seeing the same room during the approach does not mean it has been entered.
+ await page.waitForFunction(id=>{
+  const stage=document.querySelector('[data-architecture-stage]');
+  return stage.dataset.state==='Tour'&&stage.dataset.windowPhase==='inside'&&stage.dataset.projection==='perspective'&&!!document.querySelector('.architecture-room.panel-interactive [data-room="'+id+'"]:not([hidden])');
+ },tourIds[i],{timeout:12000});
  assert.equal(await page.locator('.architecture-room.tour-open').getAttribute('role'),'region');
  assert.equal(await page.locator('.architecture-room.tour-open').getAttribute('aria-modal'),null);
  assert.equal(await page.locator('[data-architecture-stage]').getAttribute('data-window-phase'),'inside');
