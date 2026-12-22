@@ -22,7 +22,8 @@ async function initialize(){
  const scene=new T.Scene();scene.background=new T.Color(palette.Teal);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.localClippingEnabled=true;renderer.outputColorSpace=T.SRGBColorSpace;
- const camera=new T.OrthographicCamera(-1,1,1,-1,.01,130);
+ const camera=new T.OrthographicCamera(-1,1,1,-1,.01,130),perspectiveCamera=new T.PerspectiveCamera(50,1,.01,130);
+ let projectionBlend=0;
  const target=new T.Vector3(),ray=new T.Raycaster(),pointer=new T.Vector2();
  const models=new Map(),ordered=constructionOrder(coloredBuildings);
  let viewFrame,raf=0,last=0,elapsed=0,visible=true,selected=null,hovered=null,transition=null,destroyed=false,previousFocus=null;
@@ -68,6 +69,8 @@ async function initialize(){
   wall([[l,f,d],[l,f,k],[l,c,k],[l,c,d]],b.sideColor);
   wall([[r,f,k],[r,f,d],[r,c,d],[r,c,k]],b.frontColor);
   wall([[l,f,d],[r,f,d],[r,f,k],[l,f,k]],'#A97768');
+  // Gallery floor joints physically recede toward the far wall.
+  for(let q=1;q<4;q++){const zz=k+(d-k)*q/4;wall([[l,f+.006,zz],[r,f+.006,zz],[r,f+.006,zz+.012],[l,f+.006,zz+.012]],'#8E665A')}
   wall([[l,c,k],[r,c,k],[r,c,d],[l,c,d]],'#D9BDA3');
   // A shallow skirting board and ceiling light give the chamber a readable depth.
   wall([[l,f+.015,k+.012],[r,f+.015,k+.012],[r,f+.11,k+.012],[l,f+.11,k+.012]],b.sideColor);
@@ -79,8 +82,25 @@ async function initialize(){
  }
  function cleanupModel(m){m.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
  function construct(m,p){const top=m.bottom+(m.top-m.bottom)*p;m.plane.constant=top;m.roof.position.y=top;m.group.visible=p>.0001}
- function pose(){return {position:camera.position.clone(),target:target.clone(),zoom:camera.zoom}}
- function apply(p){camera.position.copy(p.position);target.copy(p.target);camera.zoom=p.zoom;camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld()}
+ function pose(){return {position:camera.position.clone(),target:target.clone(),zoom:camera.zoom,perspective:projectionBlend}}
+ function apply(p){
+  camera.position.copy(p.position);target.copy(p.target);camera.zoom=p.zoom;camera.lookAt(target);camera.updateProjectionMatrix();
+  projectionBlend=p.perspective||0;
+  if(projectionBlend>0){
+   // Match the orthographic focal-plane scale and blend its projective matrix
+   // continuously into a normalized perspective matrix. At the gallery the
+   // projection is truly perspective, with no camera/scene cut.
+   const distance=Math.max(.05,camera.position.distanceTo(target));
+   perspectiveCamera.aspect=viewFrame.width/viewFrame.height;
+   perspectiveCamera.fov=T.MathUtils.radToDeg(2*Math.atan(viewFrame.height/(2*camera.zoom*distance)));
+   perspectiveCamera.updateProjectionMatrix();
+   const a=camera.projectionMatrix.elements,b=perspectiveCamera.projectionMatrix.elements;
+   for(let i=0;i<16;i++)a[i]=a[i]*(1-projectionBlend)+b[i]/distance*projectionBlend;
+   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  }
+  camera.updateMatrixWorld();
+  stage.dataset.projection=projectionBlend>.999?'perspective':projectionBlend>0?'interpolated':'orthographic';
+ }
  function overview(){
   const pos=new T.Vector3(...viewFrame.position),look=new T.Vector3(...viewFrame.target);
   if(journey.classList.contains('journey-enabled')){
@@ -109,7 +129,7 @@ async function initialize(){
   }
   if(transition){
    transition.elapsed+=dt;const p=Math.min(1,transition.elapsed/transition.duration),q=ease(p),from=transition.from,to=transition.to;
-   apply({position:from.position.clone().lerp(to.position,q),target:from.target.clone().lerp(to.target,q),zoom:from.zoom+(to.zoom-from.zoom)*q});
+   apply({position:from.position.clone().lerp(to.position,q),target:from.target.clone().lerp(to.target,q),zoom:Math.exp(Math.log(from.zoom)+(Math.log(to.zoom)-Math.log(from.zoom))*q),perspective:(from.perspective||0)+((to.perspective||0)-(from.perspective||0))*q});
    if(p>=1){const end=transition.end;transition=null;end?.()}else request();
   }
   draw();if(!raf)last=0;
@@ -155,14 +175,16 @@ async function initialize(){
  }
  function interiorPose(m){
   const b=m.b,g=m.gallery,center=new T.Vector3(b.position[0],g.centerY,b.position[2]+g.back+.03);
-  const zoom=Math.max(viewFrame.width/(b.width*.91),viewFrame.height/((g.ceiling-g.floor)*.95));
-  return {position:new T.Vector3(center.x+.16,center.y+.24,b.position[2]+g.tunnel-.12),target:center,zoom};
+  const aspect=stageWidth/stageHeight,roomH=g.ceiling-g.floor;
+  const viewH=aspect>1.1?Math.max(b.width*1.13/aspect,roomH*.99):roomH*1.20;
+  const zoom=viewFrame.height/viewH;
+  return {position:new T.Vector3(center.x,center.y,b.position[2]+g.tunnel-.12),target:center,zoom,perspective:1};
  }
  function aerialPose(m){
   const b=m.b,roof=new T.Vector3(b.position[0],b.height-.1,b.position[2]+b.depth/2);
   return {position:roof.clone().add(new T.Vector3(.12,6.5,5)),target:roof,zoom:1.35};
  }
- function blendPose(a,b,t){const q=ease(Math.max(0,Math.min(1,t)));return {position:a.position.clone().lerp(b.position,q),target:a.target.clone().lerp(b.target,q),zoom:a.zoom+(b.zoom-a.zoom)*q}}
+ function blendPose(a,b,t){const q=ease(Math.max(0,Math.min(1,t)));return {position:a.position.clone().lerp(b.position,q),target:a.target.clone().lerp(b.target,q),zoom:Math.exp(Math.log(a.zoom)+(Math.log(b.zoom)-Math.log(a.zoom))*q),perspective:(a.perspective||0)+((b.perspective||0)-(a.perspective||0))*q}}
  // Each exhibit is a single DOM board mounted on its actual rear wall. Project
  // its four world corners with the same camera as the room, rather than opening
  // a full-screen overlay. Before crossing, clip to the physical window aperture.
@@ -190,9 +212,10 @@ async function initialize(){
  function placePanel(){
   if(!panelId||!viewFrame)return;
   const m=models.get(panelId),b=m.b,g=m.gallery,w=windowCenter(m),inside=camera.position.z<w.z-.005;
-  const exhibit=exhibitFor(panelId),final=interiorPose(m),width=stageWidth*.84,height=stageHeight*.69;
-  const boardW=viewFrame.width/final.zoom*.84,boardH=viewFrame.height/final.zoom*.69;
-  const x=b.position[0],y=g.centerY,z=b.position[2]+g.back+.025;
+  const exhibit=exhibitFor(panelId),final=interiorPose(m),viewW=viewFrame.width/final.zoom,viewH=viewFrame.height/final.zoom;
+  const boardW=Math.min(g.right-g.left-.22,viewW*(stageWidth<=720?.84:.78)),boardH=Math.min(g.ceiling-g.floor-.28,viewH*(stageWidth<=720?.69:.65));
+  const width=stageWidth*boardW/viewW,height=stageHeight*boardH/viewH;
+  const x=b.position[0],y=g.centerY,z=b.position[2]+g.back+.03;
   const tl=screen(new T.Vector3(x-boardW/2,y+boardH/2,z)),tr=screen(new T.Vector3(x+boardW/2,y+boardH/2,z)),bl=screen(new T.Vector3(x-boardW/2,y-boardH/2,z));
   if(![...tl,...tr,...bl].every(Number.isFinite)){exhibit.style.visibility='hidden';return}
   exhibit.style.width=width+'px';exhibit.style.height=height+'px';exhibit.style.visibility='visible';

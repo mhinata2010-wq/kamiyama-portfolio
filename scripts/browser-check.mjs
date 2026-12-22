@@ -10,6 +10,7 @@ async function scrollRoom(page,i){
  assert.equal(await page.locator('.architecture-room.tour-open').getAttribute('role'),'region');
  assert.equal(await page.locator('.architecture-room.tour-open').getAttribute('aria-modal'),null);
  assert.equal(await page.locator('[data-architecture-stage]').getAttribute('data-window-phase'),'inside');
+ assert.equal(await page.locator('[data-architecture-stage]').getAttribute('data-projection'),'perspective');
  assert.equal(await page.locator('.architecture-room').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await page.locator('[data-room="'+tourIds[i]+'"]').evaluate(e=>getComputedStyle(e).transform.startsWith('matrix(')),true);
 }
