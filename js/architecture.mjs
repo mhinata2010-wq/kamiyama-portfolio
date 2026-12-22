@@ -165,15 +165,16 @@ async function initialize(){
   tooltip.querySelector('small').textContent=el.querySelector('.eyebrow').textContent;tooltip.hidden=false;
  }
  function windowCenter(m){const b=m.b,g=m.gallery;return new T.Vector3(b.position[0]+g.window.x,g.window.y,b.position[2]+g.front)}
- function focusPose(m){
-  const w=windowCenter(m),g=m.gallery;
-  return {position:w.clone().add(new T.Vector3(0,0,2.1)),target:w.clone(),zoom:Math.min(viewFrame.width/(m.b.width*1.9),viewFrame.height/(g.window.h*2.3))};
+ function windowDolly(m,offset,fov){
+  const w=windowCenter(m),g=m.gallery,position=w.clone().add(new T.Vector3(0,0,offset));
+  const focus=w.clone();focus.z=m.b.position[2]+g.back+.03;
+  // Use a real dolly with a constant field of view, so the nearby jamb expands
+  // naturally while the distant exhibition wall stays a legible scale.
+  const h=2*position.distanceTo(focus)*Math.tan(T.MathUtils.degToRad(fov/2));
+  return {position,target:focus,zoom:viewFrame.height/h,perspective:1};
  }
- function thresholdPose(m,inside=false){
-  const w=windowCenter(m),g=m.gallery;
-  const zoom=Math.max(viewFrame.width/g.window.w,viewFrame.height/g.window.h)*1.12;
-  return {position:w.clone().add(new T.Vector3(0,0,inside?-.33:.10)),target:w.clone().add(new T.Vector3(0,0,-1)),zoom};
- }
+ function focusPose(m){return windowDolly(m,2.1,55)}
+ function thresholdPose(m,inside=false){return windowDolly(m,inside?-.33:.10,55)}
  function interiorPose(m){
   const b=m.b,g=m.gallery,center=new T.Vector3(b.position[0],g.centerY,b.position[2]+g.back+.03);
   const aspect=stageWidth/stageHeight,roomH=g.ceiling-g.floor;
