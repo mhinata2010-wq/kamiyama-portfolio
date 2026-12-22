@@ -71,6 +71,7 @@ async function initialize(){
   wall([[l,f,d],[r,f,d],[r,f,k],[l,f,k]],'#A97768');
   // Gallery floor joints physically recede toward the far wall.
   for(let q=1;q<4;q++){const zz=k+(d-k)*q/4;wall([[l,f+.006,zz],[r,f+.006,zz],[r,f+.006,zz+.012],[l,f+.006,zz+.012]],'#8E665A')}
+  for(let q=1;q<4;q++){const xx=l+(r-l)*q/4;wall([[xx,f+.007,k],[xx+.012,f+.007,k],[xx+.012,f+.007,d],[xx,f+.007,d]],'#8E665A')}
   wall([[l,c,k],[r,c,k],[r,c,d],[l,c,d]],'#D9BDA3');
   // A shallow skirting board and ceiling light give the chamber a readable depth.
   wall([[l,f+.015,k+.012],[r,f+.015,k+.012],[r,f+.11,k+.012],[l,f+.11,k+.012]],b.sideColor);
@@ -176,7 +177,8 @@ async function initialize(){
  function interiorPose(m){
   const b=m.b,g=m.gallery,center=new T.Vector3(b.position[0],g.centerY,b.position[2]+g.back+.03);
   const aspect=stageWidth/stageHeight,roomH=g.ceiling-g.floor;
-  const viewH=aspect>1.1?Math.max(b.width*1.13/aspect,roomH*.99):roomH*1.20;
+  // Frame the entire rear wall with a visible floor and ceiling in front of it.
+  const viewH=aspect>1.1?Math.max(b.width*1.13/aspect,roomH*1.27):roomH*1.36;
   const zoom=viewFrame.height/viewH;
   return {position:new T.Vector3(center.x,center.y,b.position[2]+g.tunnel-.12),target:center,zoom,perspective:1};
  }
@@ -213,7 +215,7 @@ async function initialize(){
   if(!panelId||!viewFrame)return;
   const m=models.get(panelId),b=m.b,g=m.gallery,w=windowCenter(m),inside=camera.position.z<w.z-.005;
   const exhibit=exhibitFor(panelId),final=interiorPose(m),viewW=viewFrame.width/final.zoom,viewH=viewFrame.height/final.zoom;
-  const boardW=Math.min(g.right-g.left-.22,viewW*(stageWidth<=720?.84:.78)),boardH=Math.min(g.ceiling-g.floor-.28,viewH*(stageWidth<=720?.69:.65));
+  const boardW=Math.min(g.right-g.left-.22,viewW*(stageWidth<=720?.84:.78)),boardH=Math.min(g.ceiling-g.floor-.28,viewH*(stageWidth<=720?.66:.59));
   const width=stageWidth*boardW/viewW,height=stageHeight*boardH/viewH;
   const x=b.position[0],y=g.centerY,z=b.position[2]+g.back+.03;
   const tl=screen(new T.Vector3(x-boardW/2,y+boardH/2,z)),tr=screen(new T.Vector3(x+boardW/2,y+boardH/2,z)),bl=screen(new T.Vector3(x-boardW/2,y-boardH/2,z));
