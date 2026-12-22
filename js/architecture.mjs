@@ -82,7 +82,7 @@ async function initialize(){
   wall([[l+.20,c-.012,k+.28],[r-.20,c-.012,k+.28],[r-.20,c-.012,k+.43],[l+.20,c-.012,k+.43]],'#FFF1DC');
   const roofVerts=[];quad(roofVerts,[[-x,0,-z],[x,0,-z],[x,0,z],[-x,0,z]]);
   const roof=mesh(roofVerts,b.topColor,null,group);roof.position.y=bottom;
-  const el=exhibitFor(b.id),meta={title:el.querySelector('h2').textContent,category:el.querySelector('.eyebrow').textContent,summary:el.querySelector('[data-room-summary]').textContent,role:el.querySelector('dd')?.textContent};
+  const el=exhibitFor(b.id),meta={title:el.querySelector('h2').textContent,category:el.querySelector('.eyebrow').textContent,summary:el.querySelector('[data-room-summary]').textContent,role:el.querySelector('dd')?.textContent,tech:el.querySelectorAll('dd')[1]?.textContent};
   const exhibit=createGalleryExhibit(T,b,gallery,plane,meta,stageWidth/stageHeight,()=>draw());
   group.add(exhibit.group);
   scene.add(group);

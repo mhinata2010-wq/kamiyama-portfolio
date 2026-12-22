@@ -8,7 +8,7 @@ export const exhibitKinds=Object.freeze({
 export function exhibitLayout(b,g,aspect){
  const w=g.right-g.left,h=g.ceiling-g.floor,d=g.tunnel-g.back,mobile=aspect<1.05;
  const viewH=mobile?h*1.36:Math.max(b.width*1.13/aspect,h*1.27),viewW=viewH*aspect;
- const labelW=mobile?Math.min(w*.77,viewW*.88):w*.44,labelH=mobile?h*.39:h*.60;
+ const labelW=mobile?Math.min(w*.77,viewW*.88):w*.44,labelH=mobile?h*.39:h*.52;
  return {mobile,labelW,labelH,labelX:mobile?0:w*.245,labelY:g.floor+h*(mobile?.73:.61),
   maxW:mobile?Math.min(w*.52,viewW*.65):w*.49,maxH:h*(mobile?.48:.73),maxD:d*.39,
   objectX:mobile?0:-w*.24,objectZ:g.back+d*.29,floor:g.floor,back:g.back};
@@ -33,18 +33,33 @@ function wallLabel(T,meta,accent,layout){
  return canvasTexture(T,w,h,(ctx,W,H)=>{
   ctx.fillStyle='#FFF8EB';ctx.fillRect(0,0,W,H);
   ctx.fillStyle=accent;ctx.fillRect(0,0,20,H);
-  const pad=64,x=pad,maxW=W-2*pad;
-  const big=layout.mobile?75:76,summary=layout.mobile?42:43;
-  ctx.fillStyle='#7E2748';ctx.font='700 36px sans-serif';ctx.textBaseline='top';
-  ctx.fillText(fitLines(ctx,meta.category,maxW,1)[0]||'',x,60);
-  ctx.fillStyle='#311833';ctx.font='800 '+big+'px sans-serif';
-  let y=127;
-  for(const line of fitLines(ctx,meta.title,maxW,3)){ctx.fillText(line,x,y);y+=big*1.16}
-  y+=36;ctx.fillStyle='#503745';ctx.font='500 '+summary+'px sans-serif';
-  const max=Math.max(2,Math.min(6,Math.floor((H-y-105)/(summary*1.54))));
-  for(const line of fitLines(ctx,meta.summary,maxW,max)){ctx.fillText(line,x,y);y+=summary*1.54}
-  if(meta.role&&H-y>135){y+=30;ctx.fillStyle='#7E2748';ctx.font='700 30px sans-serif';ctx.fillText('担当・領域',x,y);y+=46;ctx.fillStyle='#311833';ctx.font='500 35px sans-serif';ctx.fillText(fitLines(ctx,meta.role,maxW,1)[0]||'',x,y)}
-  ctx.fillStyle='#73584C';ctx.font='500 25px sans-serif';ctx.fillText('展示用モデル・作品資料',x,H-54);
+  const pad=64,x=pad,maxW=W-2*pad,top=48,bottom=40;
+  // Size the complete, real text block against the actual sign surface. Reduce
+  // type only when necessary before painting; no footer or overlapping labels.
+  let textItems=[],height=0;
+  for(let factor=1;factor>=.64;factor-=.04){
+   const item=(value,size,weight,color,gap)=>{
+    const font=Math.round(size*factor),style=weight+' '+font+'px sans-serif';
+    ctx.font=style;const lines=fitLines(ctx,value,maxW,30);
+    return {font,style,color,lines,gap:Math.round(gap*factor),leading:font*1.34};
+   };
+   textItems=[
+    item(meta.category,36,'700','#7E2748',24),
+    item(meta.title,layout.mobile?75:84,'800','#311833',30),
+    item(meta.summary,layout.mobile?43:47,'500','#503745',24)
+   ];
+   if(meta.role&&meta.role!==meta.category)textItems.push(item('担当・領域：'+meta.role,36,'500','#311833',15));
+   if(meta.tech)textItems.push(item('使用技術：'+meta.tech,36,'500','#311833',0));
+   height=textItems.reduce((sum,t)=>sum+t.lines.length*t.leading+t.gap,0);
+   if(height<=H-top-bottom)break;
+  }
+  let y=top;
+  ctx.textBaseline='top';
+  for(const t of textItems){
+   ctx.fillStyle=t.color;ctx.font=t.style;
+   for(const line of t.lines){if(y+t.leading>H-bottom)break;ctx.fillText(line,x,y);y+=t.leading}
+   y+=t.gap;
+  }
  });
 }
 export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
