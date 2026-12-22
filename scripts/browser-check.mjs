@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { coloredBuildings, constructionOrder } from '../js/architecture-data.mjs';
 import { exhibitKinds } from '../js/architecture-exhibits.mjs';
-const tourIds=constructionOrder(coloredBuildings).map(b=>b.id);
+const tourIds=constructionOrder(coloredBuildings.filter(b=>b.detailUrl)).map(b=>b.id);
 async function scrollRoom(page,i){
  await page.evaluate(({i,n})=>{const j=document.querySelector('[data-architecture-journey]'),h=j.querySelector('.architecture-hero');window.scrollTo({top:scrollY+j.getBoundingClientRect().top+(j.offsetHeight-h.offsetHeight)*(i+.87)/(n+1),behavior:'instant'})},{i,n:tourIds.length});
  // The scroll listener is requestAnimationFrame-scheduled. Wait for the
@@ -50,7 +50,7 @@ try {
  assert.equal(await page.locator('.architecture-index [data-building-link]').count(),7);
  assert.equal(await page.locator('.architecture-stage').evaluate(e=>e.classList.contains('webgl-ready')),true);
  await page.screenshot({path:'test-artifacts/architecture-desktop.png',animations:'disabled'});
- assert.equal(await page.locator('h1').textContent(),'PORTFOLIO.');
+ assert.equal((await page.locator('h1').textContent()).replace(/\s+/g,''),'BUILDINGMYWORLD.');
  assert.equal(await page.locator('#works,#about,#capabilities,#news,#contact,#approach').count(),0);
  assert.equal(await page.locator('header nav a[href="/works/"]').isVisible(),true);
  assert.equal(await page.locator('header nav a[href="/about/"]').isVisible(),true);
@@ -140,6 +140,12 @@ try {
  assert.equal(await page.locator('#architecture-skip').isVisible(),false);
  assert.equal(await page.locator('.journey-enabled').count(),0);
  await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('.journey-enabled').count(),0);
+ assert.equal(await page.locator('.architecture-hint').isVisible(),false);
+ await page.locator('.menu-toggle').click();
+ assert.equal(await page.locator('.menu-toggle').getAttribute('aria-expanded'),'true');
+ assert.equal(await page.locator('#primary-nav').isVisible(),true);
+ await page.keyboard.press('Escape');
  await page.screenshot({path:'test-artifacts/home-mobile.png',fullPage:true,animations:'disabled'});
  await visit('/works/');
  await page.screenshot({path:'test-artifacts/works-mobile.png',fullPage:true,animations:'disabled'});
@@ -152,6 +158,8 @@ try {
  await mobileTour.waitForTimeout(300);
  assert.equal(await mobileTour.locator('[data-architecture-stage]').getAttribute('data-state'),'Idle');
  await mobileTour.screenshot({path:'test-artifacts/mobile-no-scroll-tour.png',animations:'disabled'});
+ await mobileTour.locator('[data-building-link="b-fieldnote"]').click();
+ await mobileTour.waitForURL('**/works/fieldnote/');
  await mobile.close();
  const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const fallback=await noJS.newPage();

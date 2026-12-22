@@ -65,7 +65,7 @@ function wallLabel(T,meta,accent,layout){
 export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
  const layout=exhibitLayout(b,g,aspect),root=new T.Group(),objects=new T.Group(),textures=[],pending=[];
  root.name='gallery:'+b.projectId;objects.name=exhibitKinds[b.projectId]||'gallery-model';root.add(objects);
- const flat=(color,map)=>new T.MeshBasicMaterial({color:map?0xffffff:color,map,side:T.DoubleSide,clippingPlanes:[plane],toneMapped:false});
+ const flat=(color,map)=>new T.MeshBasicMaterial({color:map?0xffffff:color,...(map?{map}:{}),side:T.DoubleSide,clippingPlanes:[plane],toneMapped:false});
  const lit=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.82,metalness:0,clippingPlanes:[plane],...extra});
  const add=(geo,mat,x,y,z,parent=objects)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m};
  const box=(w,h,d,x,y,z,col,parent=objects)=>add(new T.BoxGeometry(w,h,d),lit(col),x,y,z,parent);

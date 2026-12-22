@@ -1,5 +1,14 @@
 'use strict';
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+function navigation(){
+ const button=document.querySelector('.menu-toggle'),nav=document.querySelector('#primary-nav');
+ if(!button||!nav)return;
+ const close=()=>{button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','メニューを開く');nav.removeAttribute('data-open')};
+ button.addEventListener('click',()=>{const open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-label',open?'メニューを閉じる':'メニューを開く');nav.toggleAttribute('data-open',open)});
+ nav.addEventListener('click',e=>{if(e.target.closest('a'))close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&button.getAttribute('aria-expanded')==='true'){close();button.focus()}});
+ matchMedia('(min-width: 721px)').addEventListener('change',e=>{if(e.matches)close()});
+}
 // The static HTML stays usable without JavaScript. Enhancements never hide essential content.
 function identity(){
   const canvas=document.querySelector('#identity-canvas'), toggle=document.querySelector('#motion-toggle');
@@ -97,7 +106,7 @@ function media(){
  video.addEventListener('keydown',e=>{if(document.activeElement!==video||!Number.isFinite(video.duration)||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();video.currentTime=Math.min(video.duration,Math.max(0,video.currentTime+(e.key==='ArrowRight'?5:-5)))});
  if(video.error)show();
 }
-identity();works();process();media();
+navigation();identity();works();process();media();
 
 // First-entry curtain is a fixed, decorative layer only. Text and links are never disabled.
 function opening(){

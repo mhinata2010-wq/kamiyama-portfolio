@@ -106,7 +106,7 @@ body{background:var(--bg);color:var(--ink)}
 .architecture-loading .architecture-copy,.architecture-experience .architecture-copy{position:absolute;z-index:2;top:clamp(64px,10vh,100px);left:clamp(22px,6vw,100px);right:clamp(22px,6vw,100px);padding:0;color:var(--deep-plum);pointer-events:none;transition:opacity .45s,transform .6s cubic-bezier(.22,.7,.2,1);display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .architecture-loading .architecture-copy,.architecture-experience:not(.architecture-ready) .architecture-copy,.architecture-experience .architecture-hero.tour-active .architecture-copy,.architecture-experience .architecture-hero.manual-active .architecture-copy{opacity:0;visibility:hidden;transform:translateY(10px)}
 .architecture-experience .architecture-copy .architecture-kicker,.architecture-experience .architecture-copy .architecture-description,.architecture-experience .architecture-copy .architecture-brand,.architecture-experience .architecture-copy .architecture-actions,.architecture-loading .architecture-copy .architecture-kicker,.architecture-loading .architecture-copy .architecture-description,.architecture-loading .architecture-copy .architecture-brand,.architecture-loading .architecture-copy .architecture-actions{display:none}
-.architecture-experience .architecture-copy h1,.architecture-loading .architecture-copy h1{font-size:clamp(3.4rem,9.4vw,9.6rem);letter-spacing:-.085em;line-height:.8;white-space:nowrap;margin:0}
+.architecture-experience .architecture-copy h1,.architecture-loading .architecture-copy h1{font-size:clamp(3.4rem,6.4vw,6rem);letter-spacing:-.085em;line-height:.8;white-space:nowrap;margin:0}
 .architecture-experience .architecture-copy .architecture-theme,.architecture-loading .architecture-copy .architecture-theme{margin:0;text-align:right;font-size:clamp(.72rem,1.15vw,1rem);max-width:290px;line-height:1.6;font-weight:800}
 .architecture-experience .intro-name{position:absolute;display:block;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(2.3rem,8vw,8rem);line-height:1;letter-spacing:-.075em;font-weight:900;color:#fff;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s;pointer-events:none}
 .architecture-experience .architecture-hero[data-intro-phase="name"] .intro-name{opacity:1;visibility:visible}
@@ -123,6 +123,9 @@ body{background:var(--bg);color:var(--ink)}
  .architecture-loading .architecture-copy .architecture-theme,.architecture-experience .architecture-copy .architecture-theme{font-size:10px;text-align:left;margin-top:13px;max-width:100%}
  .architecture-experience .intro-name{font-size:clamp(2.1rem,10vw,4rem)}
  .architecture-experience .architecture-overlay{bottom:60px;left:10px}
+ .architecture-hint{display:none!important}
+ .architecture-stage{height:110svh;min-height:720px}
+ html.architecture-loading .architecture-copy{opacity:1!important;visibility:visible!important;transform:none!important}
 }
 @media(prefers-reduced-motion:reduce){.architecture-copy,.intro-name,.header{transition:none!important}}
 
