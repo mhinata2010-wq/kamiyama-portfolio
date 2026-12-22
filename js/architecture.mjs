@@ -19,6 +19,7 @@ async function initialize(){
  const hero=stage.closest('.architecture-hero'),journey=stage.closest('[data-architecture-journey]');
  const root=document.documentElement;
  const media=matchMedia('(prefers-reduced-motion: reduce)');
+ const mobile=matchMedia('(max-width: 720px)');
  const scene=new T.Scene();scene.background=new T.Color(palette.Teal);
  // Basic architectural faces retain the palette; lit exhibit objects have shaded volume.
  scene.add(new T.HemisphereLight(0xfff1df,0xb9836d,2.0));
@@ -301,9 +302,9 @@ async function initialize(){
  function configureExperience(){
   const enhanced=!media.matches;
   root.classList.toggle('architecture-experience',enhanced);
-  journey.classList.toggle('journey-enabled',enhanced);
+  journey.classList.toggle('journey-enabled',enhanced&&!mobile.matches);
   journey.style.setProperty('--journey-length',String(1+(ordered.length+1)*1.36));
-  if(!enhanced){hideTour();hero.classList.remove('tour-active');if(state==='Tour')setState('Idle')}
+  if(!enhanced||mobile.matches){hideTour();hero.classList.remove('tour-active');if(state==='Tour')setState('Idle')}
  }
  addEventListener('scroll',onScroll,{passive:true});
  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')showHover(find(e))},{passive:true});
@@ -322,7 +323,7 @@ async function initialize(){
  room.querySelector('.room-close').addEventListener('click',()=>closeRoom());
  // Semantic links remain ordinary direct links with no JS. In the enhanced view they also support keyboard entry.
  document.querySelectorAll('[data-building-link]').forEach(a=>a.addEventListener('click',e=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0||!['Idle','Hovering','Constructing','Tour'].includes(state))return;
+  if(mobile.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0||!['Idle','Hovering','Constructing','Tour'].includes(state))return;
   e.preventDefault();if(state==='Constructing')complete();if(state==='Tour'){hideTour();hero.classList.remove('tour-active');setState('Idle')}if(journey.classList.contains('journey-enabled'))window.scrollTo({top:scrollY+journey.getBoundingClientRect().top,behavior:'instant'});else stage.scrollIntoView({block:'nearest',behavior:'instant'});select(a.dataset.buildingLink);
  }));
  room.addEventListener('keydown',e=>{
@@ -339,6 +340,7 @@ async function initialize(){
  const ro=new ResizeObserver(resize);ro.observe(stage);
  const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){last=0;request();draw()}else if(raf){cancelAnimationFrame(raf);raf=0;last=0}},{threshold:0});io.observe(stage);
  document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{request();draw()}});
+ mobile.addEventListener('change',()=>{configureExperience();resize();if(!mobile.matches&&state==='Idle')syncScroll()});
  media.addEventListener('change',()=>{if(media.matches&&state==='Constructing')complete();configureExperience();resize();if(!media.matches&&state==='Idle'){syncScroll()}});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();destroyed=true;if(raf)cancelAnimationFrame(raf);fallback()});
  addEventListener('pagehide',e=>{if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);raf=0;scrollFrame=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);renderer.dispose()}});
