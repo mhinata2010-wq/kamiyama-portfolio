@@ -147,8 +147,11 @@ try {
  const mobileTour=await mobile.newPage();
  await mobileTour.goto(base+'/');
  await mobileTour.waitForSelector('[data-state="Idle"]',{timeout:15000});
- await scrollRoom(mobileTour,0);
- await mobileTour.screenshot({path:'test-artifacts/scroll-mobile-room.png',animations:'disabled'});
+ assert.equal(await mobileTour.locator('.journey-enabled').count(),0);
+ await mobileTour.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+ await mobileTour.waitForTimeout(300);
+ assert.equal(await mobileTour.locator('[data-architecture-stage]').getAttribute('data-state'),'Idle');
+ await mobileTour.screenshot({path:'test-artifacts/mobile-no-scroll-tour.png',animations:'disabled'});
  await mobile.close();
  const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const fallback=await noJS.newPage();
