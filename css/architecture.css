@@ -40,8 +40,6 @@ body{background:var(--bg);color:var(--ink)}
 .architecture-tooltip strong,.architecture-tooltip small{display:block}
 .architecture-tooltip strong{font-size:18px}
 .architecture-room{position:absolute;inset:0;z-index:5;overflow:auto;background:var(--deep-plum);color:var(--sand);padding:clamp(16px,3vw,44px);overscroll-behavior:contain}
-.architecture-room.room-open{animation:portal-open .38s cubic-bezier(.2,.75,.2,1) both}
-@keyframes portal-open{from{clip-path:inset(36% 39% 36% 39%)}to{clip-path:inset(0)}}
 .room-close{position:sticky;top:0;z-index:2;background:var(--sand);color:var(--deep-plum);border:0;padding:10px 16px;min-height:44px;font-weight:750}
 .room-exhibit{margin:24px auto 0;max-width:800px;display:grid;gap:clamp(18px,3vw,28px);border-top:7px solid var(--room-accent);padding-top:20px}
 .room-visual .cover{aspect-ratio:16/8;border-radius:0}
@@ -116,22 +114,6 @@ body{background:var(--bg);color:var(--ink)}
 .architecture-experience .architecture-overlay{top:auto;bottom:clamp(60px,8vh,85px);left:clamp(16px,3vw,48px);right:auto}
 .architecture-experience .architecture-overlay #architecture-skip{position:fixed;right:22px;bottom:22px;background:transparent;border:1px solid #311833;color:var(--deep-plum);font-size:11px}
 .architecture-experience .architecture-hero.tour-active .architecture-hint,.architecture-experience .architecture-hero.manual-active .architecture-hint{display:none}
-.architecture-experience .journey-nav{position:absolute;bottom:0;left:0;right:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px clamp(18px,4vw,64px);color:var(--sand);font-size:12px;font-weight:750;background:var(--deep-plum);min-height:47px}
-.architecture-experience .journey-nav a{color:inherit;padding:6px 0;white-space:nowrap}
-.journey-indicator{display:flex;align-items:center;gap:12px;min-width:0}
-.journey-progress{width:clamp(36px,8vw,125px);height:2px;background:#ffffff48;display:block;flex-shrink:0}
-.journey-progress i{display:block;width:100%;height:100%;background:var(--sand);transform:scaleX(var(--journey-progress,0));transform-origin:left}
-.architecture-room.tour-open{overflow:visible;overscroll-behavior:auto;display:flex;align-items:center;justify-content:center;background:var(--deep-plum);padding:clamp(24px,5vw,90px) clamp(22px,6vw,110px) 65px;clip-path:inset(calc((1 - var(--portal-open,1)) * 44%) calc((1 - var(--portal-open,1)) * 44%));opacity:var(--portal-alpha,1);pointer-events:none;animation:none}
-.architecture-room.tour-open .room-close{display:none}
-.architecture-room.tour-open .room-exhibit{width:100%;max-width:1100px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:clamp(20px,5vw,72px);margin:0;border:0;padding:0;pointer-events:none}
-.architecture-room.tour-open .room-copy{border-top:5px solid var(--room-accent);padding-top:22px}
-.architecture-room.tour-open .room-copy .button{pointer-events:auto}
-.architecture-room.tour-open .room-visual .cover{aspect-ratio:16/10}
-.architecture-room.tour-open .room-visual>img{max-height:50vh}
-.architecture-room.tour-open .room-copy h2{font-size:clamp(2rem,4.6vw,4.5rem)}
-.architecture-room.tour-open .room-copy dl{display:none}
-.architecture-experience .architecture-room.room-open{padding-bottom:70px}
-.architecture-experience .architecture-hero.manual-active .journey-nav{visibility:hidden}
 .architecture-experience .architecture-stage .architecture-fallback{visibility:hidden}
 .architecture-index{scroll-margin-top:10px}
 @media(max-width:720px){
@@ -141,69 +123,30 @@ body{background:var(--bg);color:var(--ink)}
  .architecture-loading .architecture-copy .architecture-theme,.architecture-experience .architecture-copy .architecture-theme{font-size:10px;text-align:left;margin-top:13px;max-width:100%}
  .architecture-experience .intro-name{font-size:clamp(2.1rem,10vw,4rem)}
  .architecture-experience .architecture-overlay{bottom:60px;left:10px}
- .architecture-room.tour-open{padding:18px 20px 65px;align-items:center}
- .architecture-room.tour-open .room-exhibit{grid-template-columns:1fr;gap:20px;max-width:460px}
- .architecture-room.tour-open .room-visual .cover{aspect-ratio:16/9}
- .architecture-room.tour-open .room-visual>img{max-height:28vh}
- .architecture-room.tour-open .room-copy{padding-top:13px}
- .architecture-room.tour-open .room-copy h2{font-size:clamp(1.7rem,8vw,2.45rem);margin-bottom:8px}
- .architecture-room.tour-open .room-copy>p{font-size:12px;line-height:1.6}
- .architecture-room.tour-open .room-copy .button{margin-top:14px}
- .journey-nav{font-size:10px!important}
- .journey-indicator{gap:7px}
 }
-@media(max-height:560px) and (orientation:landscape){.architecture-room.tour-open .room-visual>img{max-height:38vh}.architecture-room.tour-open .room-copy h2{font-size:1.6rem}.architecture-room.tour-open .room-exhibit{gap:18px}}
 @media(prefers-reduced-motion:reduce){.architecture-copy,.intro-name,.header{transition:none!important}}
 
-/* Actual room geometry remains visible throughout the window pass. DOM exhibits
-   are affine-projected onto the rear wall by the same orthographic camera. */
+/* Depth-tested gallery objects and wall signs. Only native links are HTML. */
 .architecture-experience .architecture-page .header{position:fixed;background:var(--teal);z-index:15}
 .architecture-experience.architecture-interior .architecture-page .header{background:var(--sand);border-bottom:1px solid #31183320}
-.architecture-experience .journey-nav{min-height:42px;background:var(--deep-plum);justify-content:center}
-.architecture-experience .journey-progress{width:clamp(60px,15vw,170px)}
+.architecture-page .reading-progress{display:none}
 .architecture-experience .architecture-index{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;z-index:20}
-.architecture-experience .architecture-index:focus-within{left:12px;right:12px;bottom:55px;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;padding:16px;background:var(--sand);box-shadow:0 12px 42px #31183355;max-width:900px;margin:auto}
+.architecture-experience .architecture-index:focus-within{left:12px;right:12px;bottom:16px;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;padding:16px;background:var(--sand);box-shadow:0 12px 42px #31183355;max-width:900px;margin:auto}
 .architecture-room.mounted-room,.architecture-room.mounted-room.tour-open,.architecture-room.mounted-room.room-open{inset:0;display:block;background:transparent;color:var(--deep-plum);padding:0;overflow:hidden;overscroll-behavior:auto;animation:none;opacity:1;pointer-events:none;clip-path:none}
-.architecture-room.mounted-room .room-exhibit,.architecture-room.mounted-room.tour-open .room-exhibit{position:absolute;top:0;left:0;transform-origin:0 0;max-width:none;margin:0;padding:clamp(12px,2.5vw,36px);border:0;border-left:clamp(4px,.6vw,10px) solid var(--room-accent);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,46px);background:#fff7e9;color:var(--deep-plum);box-shadow:0 4px 8px #31183326;pointer-events:none;overflow:hidden}
-.architecture-room.mounted-room .room-exhibit[hidden]{display:none!important}
-.architecture-room.mounted-room .room-visual{min-width:0}
-.architecture-room.mounted-room .room-visual .cover{border-radius:0;aspect-ratio:4/3;background:#f4eee6}
-.architecture-room.mounted-room .room-visual>img{width:100%;height:auto;max-height:37vh;object-fit:contain;background:#f4eee6}
-.architecture-room.mounted-room .room-visual>p{color:var(--muted);font-size:11px}
+.architecture-room[hidden],.architecture-room .room-exhibit[hidden]{display:none!important}
+.architecture-room.mounted-room .room-exhibit{position:absolute;right:clamp(14px,3vw,36px);bottom:clamp(14px,3vh,34px);width:auto;height:auto;max-width:calc(100% - 28px);margin:0;padding:0;border:0;display:block;background:none;transform:none;pointer-events:none}
+.room-accessible-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .architecture-room.mounted-room .room-copy{border:0;padding:0;min-width:0}
-.architecture-room.mounted-room .room-copy .eyebrow{color:var(--burgundy)}
-.architecture-room.mounted-room .room-copy h2{font-size:clamp(1.65rem,3.7vw,3.8rem);line-height:1.06;overflow-wrap:anywhere;margin-block:10px}
-.architecture-room.mounted-room .room-copy>p:not(.eyebrow){font-size:clamp(.78rem,1.1vw,1.02rem);line-height:1.65}
-.architecture-room.mounted-room .room-copy dl{display:none}
-.architecture-room.mounted-room .room-copy .button{background:var(--deep-plum);color:var(--sand);border-color:var(--deep-plum);margin-top:20px;pointer-events:none}
+.architecture-room.mounted-room .room-copy .button{background:var(--deep-plum);color:var(--sand);border:1px solid #f0d5b94a;border-radius:3px;margin:0;pointer-events:none;padding:11px 17px;min-height:44px;box-shadow:0 2px 12px #31183326}
 .architecture-room.mounted-room.panel-interactive .room-copy .button{pointer-events:auto}
-.architecture-room.mounted-room .room-type{background:var(--room-accent);border:0;min-height:180px;padding:20px;color:var(--deep-plum);font-size:clamp(1.6rem,3vw,3rem)}
 .architecture-room.mounted-room .room-close{position:absolute;left:20px;top:94px;z-index:10;display:none;pointer-events:auto;border:1px solid var(--deep-plum)}
 .architecture-room.mounted-room.room-open.panel-interactive .room-close{display:block}
-.architecture-room.mounted-room.tour-open .room-close{display:none}
 .architecture-experience .architecture-hero.manual-active .architecture-overlay #architecture-reset{position:fixed;bottom:20px;left:20px}
+.architecture-experience .architecture-overlay{bottom:24px}
 @media(max-width:720px){
  .architecture-experience .architecture-page .header nav{gap:clamp(7px,2vw,18px)}
  .architecture-experience .architecture-page .header nav a{font-size:clamp(10px,2.6vw,13px);white-space:nowrap}
- .architecture-room.mounted-room .room-exhibit,.architecture-room.mounted-room.tour-open .room-exhibit{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:14px 14px 18px;align-content:center}
- .architecture-room.mounted-room .room-visual .cover{aspect-ratio:16/10;max-height:24vh}
- .architecture-room.mounted-room .room-visual>img{max-height:23vh}
- .architecture-room.mounted-room .room-copy h2{font-size:clamp(1.4rem,6vw,2rem);margin:5px 0 8px}
- .architecture-room.mounted-room .room-copy>p:not(.eyebrow){font-size:12px;line-height:1.55}
- .architecture-room.mounted-room .room-copy .button{margin-top:12px;padding:10px 12px;font-size:12px}
- .architecture-room.mounted-room .room-type{min-height:100px;font-size:1.5rem}
  .architecture-room.mounted-room .room-close{top:100px;left:12px}
+ .architecture-room.mounted-room .room-copy .button{font-size:12px;padding:10px 14px}
+ .architecture-experience .architecture-overlay{bottom:20px;left:10px}
 }
-@media(max-height:580px){
- .architecture-room.mounted-room .room-exhibit,.architecture-room.mounted-room.tour-open .room-exhibit{padding:9px;gap:8px}
- .architecture-room.mounted-room .room-copy h2{font-size:clamp(1.1rem,3vw,2rem)}
- .architecture-room.mounted-room .room-copy>p:not(.eyebrow){font-size:11px;line-height:1.4}
- .architecture-room.mounted-room .room-copy .button{margin-top:6px;min-height:40px}
-}
-.architecture-room.mounted-room .room-copy dl,.architecture-room.mounted-room.tour-open .room-copy dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 10px;font-size:clamp(10px,.85vw,13px);line-height:1.45;margin:12px 0 0}
-.architecture-room.mounted-room .room-copy dd{overflow-wrap:anywhere}
-@media(max-width:720px){
- .architecture-room.mounted-room .room-copy dl,.architecture-room.mounted-room.tour-open .room-copy dl{grid-template-columns:1fr;gap:2px;margin-top:8px;font-size:11px}
- .architecture-room.mounted-room .room-copy dd+dt{margin-top:3px}
-}
-@media(max-height:580px){.architecture-room.mounted-room .room-copy dl,.architecture-room.mounted-room.tour-open .room-copy dl{display:none}}

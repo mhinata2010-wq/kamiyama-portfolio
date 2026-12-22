@@ -1,11 +1,11 @@
 // Procedural architectural scene. Static links and generated illustration remain usable if loading fails.
 import {coloredBuildings,constructionOrder,frame,openings,palette,galleryLayout} from './architecture-data.mjs';
+import {createGalleryExhibit} from './architecture-exhibits.mjs';
 const stage=document.querySelector('[data-architecture-stage]');
 if(stage) initialize().catch(()=>fallback());
 function fallback(){
  document.documentElement.classList.remove('architecture-loading','architecture-experience','architecture-ready','architecture-interior');
  stage.closest('[data-architecture-journey]')?.classList.remove('journey-enabled');
- const nav=document.querySelector('.journey-nav');if(nav)nav.hidden=true;
  const r=stage.querySelector('.architecture-room');if(r)r.hidden=true;
  stage.dataset.state='ErrorFallback';
  stage.classList.remove('webgl-ready');
@@ -16,10 +16,14 @@ function fallback(){
 async function initialize(){
  const T=await import('/vendor/three.module.min.js');
  const canvas=stage.querySelector('canvas'),skip=stage.querySelector('#architecture-skip'),reset=stage.querySelector('#architecture-reset'),room=stage.querySelector('.architecture-room'),status=document.querySelector('#architecture-status'),tooltip=stage.querySelector('.architecture-tooltip');
- const hero=stage.closest('.architecture-hero'),journey=stage.closest('[data-architecture-journey]'),nav=hero.querySelector('.journey-nav'),journeyLabel=nav.querySelector('[data-journey-label]');
+ const hero=stage.closest('.architecture-hero'),journey=stage.closest('[data-architecture-journey]');
  const root=document.documentElement;
  const media=matchMedia('(prefers-reduced-motion: reduce)');
  const scene=new T.Scene();scene.background=new T.Color(palette.Teal);
+ // Basic architectural faces retain the palette; lit exhibit objects have shaded volume.
+ scene.add(new T.HemisphereLight(0xfff1df,0xb9836d,2.0));
+ const key=new T.DirectionalLight(0xfff7df,2.0);key.position.set(-4,8,6);scene.add(key);
+ const fill=new T.DirectionalLight(0xc6e4ef,.45);fill.position.set(4,3,-2);scene.add(fill);
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer.localClippingEnabled=true;renderer.outputColorSpace=T.SRGBColorSpace;
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,130),perspectiveCamera=new T.PerspectiveCamera(50,1,.01,130);
@@ -78,10 +82,13 @@ async function initialize(){
   wall([[l+.20,c-.012,k+.28],[r-.20,c-.012,k+.28],[r-.20,c-.012,k+.43],[l+.20,c-.012,k+.43]],'#FFF1DC');
   const roofVerts=[];quad(roofVerts,[[-x,0,-z],[x,0,-z],[x,0,z],[-x,0,z]]);
   const roof=mesh(roofVerts,b.topColor,null,group);roof.position.y=bottom;
+  const el=exhibitFor(b.id),meta={title:el.querySelector('h2').textContent,category:el.querySelector('.eyebrow').textContent,summary:el.querySelector('[data-room-summary]').textContent,role:el.querySelector('dd')?.textContent};
+  const exhibit=createGalleryExhibit(T,b,gallery,plane,meta,stageWidth/stageHeight,()=>draw());
+  group.add(exhibit.group);
   scene.add(group);
-  return {b,group,plane,roof,bottom,top:y,gallery};
+  return {b,group,plane,roof,bottom,top:y,gallery,exhibit};
  }
- function cleanupModel(m){m.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
+ function cleanupModel(m){m.exhibit?.dispose();m.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
  function construct(m,p){const top=m.bottom+(m.top-m.bottom)*p;m.plane.constant=top;m.roof.position.y=top;m.group.visible=p>.0001}
  function pose(){return {position:camera.position.clone(),target:target.clone(),zoom:camera.zoom,perspective:projectionBlend}}
  function apply(p){
@@ -112,12 +119,12 @@ async function initialize(){
   return {position:pos,target:look,zoom:1}
  }
  function ease(t){return t*t*(3-2*t)}
- function draw(){if(!destroyed&&visible&&!document.hidden){renderer.render(scene,camera);placePanel()}}
+ function draw(){if(!destroyed&&visible&&!document.hidden){renderer.render(scene,camera);updateRoomState()}}
  function request(){if(!raf&&visible&&!document.hidden&&!destroyed)raf=requestAnimationFrame(tick)}
  function phase(name){hero.dataset.introPhase=name}
  function complete(){
   ordered.forEach(b=>construct(models.get(b.id),1));phase('portfolio');root.classList.add('architecture-ready');
-  setState('Idle');skip.hidden=true;nav.hidden=!journey.classList.contains('journey-enabled');message('建築群が完成しました。スクロールまたは建物を選択して作品をご覧いただけます。');draw();
+  setState('Idle');skip.hidden=true;message('建築群が完成しました。スクロールまたは建物を選択して作品をご覧いただけます。');draw();
  }
  function tick(now){
   raf=0;const dt=last?Math.min(250,now-last):0;last=now;
@@ -139,12 +146,12 @@ async function initialize(){
  function resize(){
   const r=stage.getBoundingClientRect();stageWidth=Math.max(1,r.width);stageHeight=Math.max(1,r.height);const aspect=Math.max(.3,r.width/Math.max(r.height,1)),next=frame(aspect);renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);
   camera.left=-next.width/2;camera.right=next.width/2;camera.top=next.height/2;camera.bottom=-next.height/2;
-  const rebuild=!viewFrame||next.bottom<viewFrame.bottom-.2;
+  const rebuild=!viewFrame||next.bottom<viewFrame.bottom-.2||Math.abs(next.width/next.height-viewFrame.width/viewFrame.height)>.08;
   viewFrame=next;
   if(rebuild){for(const m of models.values())cleanupModel(m);models.clear();for(const b of ordered){const m=create(b,next.bottom);models.set(b.id,m);construct(m,state==='Constructing'?0:1)}}
   if(['Idle','Hovering','Initializing','Constructing'].includes(state))apply(overview());
   else if(state==='Tour')syncScroll();
-  else if(state==='Room'&&currentRoom){apply(interiorPose(models.get(currentRoom)))}
+  else if(state==='Room'&&currentRoom){const m=models.get(currentRoom);m.exhibit.activate();apply(interiorPose(m))}
   else if(state==='Focusing'||state==='Entering'||state==='Exiting'){transition=null;closeRoom(true)}
   draw();request();
  }
@@ -188,49 +195,39 @@ async function initialize(){
   return {position:roof.clone().add(new T.Vector3(.12,6.5,5)),target:roof,zoom:1.35};
  }
  function blendPose(a,b,t){const q=ease(Math.max(0,Math.min(1,t)));return {position:a.position.clone().lerp(b.position,q),target:a.target.clone().lerp(b.target,q),zoom:Math.exp(Math.log(a.zoom)+(Math.log(b.zoom)-Math.log(a.zoom))*q),perspective:(a.perspective||0)+((b.perspective||0)-(a.perspective||0))*q}}
- // Each exhibit is a single DOM board mounted on its actual rear wall. Project
- // its four world corners with the same camera as the room, rather than opening
- // a full-screen overlay. Before crossing, clip to the physical window aperture.
- function screen(v){const p=v.clone().project(camera);return [(p.x*.5+.5)*stageWidth,(.5-p.y*.5)*stageHeight]}
+ // All visible artwork, props and labels are real meshes in the building.
+ // HTML is retained only for a readable accessible description and detail link
+ // once the camera has fully entered; nothing overlays the facade or window.
  function panel(model,interactive=false){
+  model.exhibit.activate();
   if(panelId!==model.b.id){
    panelId=model.b.id;
    room.querySelectorAll('[data-room]').forEach(el=>el.hidden=el.dataset.room!==panelId);
-   room.hidden=false;room.classList.add('mounted-room');
+   room.classList.add('mounted-room');
    room.setAttribute('aria-labelledby','room-title-'+panelId);
-   const exhibit=exhibitFor(panelId);exhibit.querySelectorAll('img[loading="lazy"]').forEach(i=>i.loading='eager');
   }
-  panelInteractive=interactive;room.toggleAttribute('aria-hidden',!interactive);
-  if(!interactive)room.setAttribute('aria-hidden','true');
+  panelInteractive=interactive;
+  room.hidden=!interactive;
+  if(interactive)room.removeAttribute('aria-hidden');else room.setAttribute('aria-hidden','true');
   const exhibit=exhibitFor(panelId);exhibit.inert=!interactive;
   room.classList.toggle('panel-interactive',interactive);
   root.classList.toggle('architecture-interior',interactive);
  }
  function clearPanel(){
   if(!panelId)return;
-  panelId=null;panelInteractive=false;room.hidden=true;room.classList.remove('mounted-room','panel-interactive','tour-open','room-open');room.style.removeProperty('clip-path');
+  panelId=null;panelInteractive=false;room.hidden=true;room.classList.remove('mounted-room','panel-interactive','tour-open','room-open');
   room.querySelectorAll('[data-room]').forEach(el=>{el.hidden=true;el.inert=false});
   root.classList.remove('architecture-interior');room.removeAttribute('aria-hidden');
+  delete stage.dataset.exhibitKind;delete stage.dataset.exhibitMeshes;delete stage.dataset.exhibitImages;delete stage.dataset.exhibitExpectedImages;
  }
- function placePanel(){
-  if(!panelId||!viewFrame)return;
-  const m=models.get(panelId),b=m.b,g=m.gallery,w=windowCenter(m),inside=camera.position.z<w.z-.005;
-  const exhibit=exhibitFor(panelId),final=interiorPose(m),viewW=viewFrame.width/final.zoom,viewH=viewFrame.height/final.zoom;
-  const boardW=Math.min(g.right-g.left-.22,viewW*(stageWidth<=720?.84:.78)),boardH=Math.min(g.ceiling-g.floor-.28,viewH*(stageWidth<=720?.66:.59));
-  const width=stageWidth*boardW/viewW,height=stageHeight*boardH/viewH;
-  const x=b.position[0],y=g.centerY,z=b.position[2]+g.back+.03;
-  const tl=screen(new T.Vector3(x-boardW/2,y+boardH/2,z)),tr=screen(new T.Vector3(x+boardW/2,y+boardH/2,z)),bl=screen(new T.Vector3(x-boardW/2,y-boardH/2,z));
-  if(![...tl,...tr,...bl].every(Number.isFinite)){exhibit.style.visibility='hidden';return}
-  exhibit.style.width=width+'px';exhibit.style.height=height+'px';exhibit.style.visibility='visible';
-  exhibit.style.transform='matrix('+[(tr[0]-tl[0])/width,(tr[1]-tl[1])/width,(bl[0]-tl[0])/height,(bl[1]-tl[1])/height,tl[0],tl[1]].join(',')+')';
-  // While the camera is outside, the concrete jamb occludes the exhibit. The
-  // clip is the window's real projected rectangle; it disappears only after
-  // the camera position physically crosses the facade plane.
-  if(!inside){
-   const pts=[[-1,1],[1,1],[1,-1],[-1,-1]].map(([i,j])=>screen(new T.Vector3(w.x+i*g.window.w/2,w.y+j*g.window.h/2,w.z)));
-   room.style.clipPath='polygon('+pts.map(p=>p[0]+'px '+p[1]+'px').join(',')+')';
-  }else room.style.clipPath='none';
+ function updateRoomState(){
+  if(!panelId)return;
+  const m=models.get(panelId),inside=camera.position.z<windowCenter(m).z-.005;
   stage.dataset.windowPhase=inside?'inside':'outside';
+  stage.dataset.exhibitKind=m.exhibit.kind;
+  stage.dataset.exhibitMeshes=String(m.exhibit.objectMeshes);
+  stage.dataset.exhibitImages=String(m.exhibit.loaded);
+  stage.dataset.exhibitExpectedImages=String(m.exhibit.expectedImages);
  }
  function showRoom(id){
   currentRoom=id;setState('Room');panel(models.get(id),true);
@@ -268,14 +265,13 @@ async function initialize(){
  function syncScroll(){
   if(!journey.classList.contains('journey-enabled')||destroyed||!viewFrame||manual)return;
   const progress=scrollPosition(),x=progress*(ordered.length+1);
-  nav.style.setProperty('--journey-progress',String(progress));
   if(state==='Constructing'){
    if(x<.12)return;
    complete();
   }
   if(x<=.12||x>=ordered.length+.96){
    hideTour();delete stage.dataset.windowPhase;hero.classList.remove('tour-active');if(state==='Tour')setState('Idle');
-   journeyLabel.textContent=x<=.12?'SCROLL TO EXPLORE ↓':'建築群に戻りました';apply(overview());draw();return;
+   apply(overview());draw();return;
   }
   clearHover();setState('Tour');hero.classList.add('tour-active');
   const i=Math.min(ordered.length,Math.floor(x)),t=x-i;
@@ -299,8 +295,6 @@ async function initialize(){
   else{p=newRoom;activeModel=following;interactive=true}
   apply(p);
   if(activeModel)showTour(activeModel,interactive);else{hideTour();delete stage.dataset.windowPhase}
-  const active=tourId?exhibitFor(tourId):next?exhibitFor(next.b.id):null;
-  journeyLabel.textContent=active?((tourId===prev?.b.id?i:i+1)+' / '+ordered.length+' · '+active.querySelector('h2').textContent):'建築群へ戻る';
   draw();
  }
  function onScroll(){if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;syncScroll()})}
@@ -309,14 +303,19 @@ async function initialize(){
   root.classList.toggle('architecture-experience',enhanced);
   journey.classList.toggle('journey-enabled',enhanced);
   journey.style.setProperty('--journey-length',String(1+(ordered.length+1)*1.36));
-  if(!enhanced){hideTour();hero.classList.remove('tour-active');nav.hidden=true;if(state==='Tour')setState('Idle')}
+  if(!enhanced){hideTour();hero.classList.remove('tour-active');if(state==='Tour')setState('Idle')}
  }
  addEventListener('scroll',onScroll,{passive:true});
  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')showHover(find(e))},{passive:true});
  canvas.addEventListener('pointerleave',clearHover);
  let down=null;
  canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]},{passive:true});
- canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12){const id=find(e);if(id)select(id)}down=null},{passive:true});
+ canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12){if(panelInteractive&&panelId){
+    const r=canvas.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width*2-1,ny=1-(e.clientY-r.top)/r.height*2;
+    const near=new T.Vector3(nx,ny,-1).unproject(camera),far=new T.Vector3(nx,ny,1).unproject(camera);
+    ray.set(near,far.sub(near).normalize());
+    if(ray.intersectObject(models.get(panelId).exhibit.objects,true).length)exhibitFor(panelId).querySelector('[data-room-detail]').click();
+   }else{const id=find(e);if(id)select(id)}}down=null},{passive:true});
  canvas.addEventListener('pointercancel',()=>down=null,{passive:true});
  skip.addEventListener('click',()=>{complete();last=0;syncScroll()});
  reset.addEventListener('click',()=>closeRoom());
@@ -340,7 +339,7 @@ async function initialize(){
  const ro=new ResizeObserver(resize);ro.observe(stage);
  const io=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){last=0;request();draw()}else if(raf){cancelAnimationFrame(raf);raf=0;last=0}},{threshold:0});io.observe(stage);
  document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else{request();draw()}});
- media.addEventListener('change',()=>{if(media.matches&&state==='Constructing')complete();configureExperience();resize();if(!media.matches&&state==='Idle'){nav.hidden=false;syncScroll()}});
+ media.addEventListener('change',()=>{if(media.matches&&state==='Constructing')complete();configureExperience();resize();if(!media.matches&&state==='Idle'){syncScroll()}});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();destroyed=true;if(raf)cancelAnimationFrame(raf);fallback()});
  addEventListener('pagehide',e=>{if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);raf=0;scrollFrame=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);renderer.dispose()}});
  addEventListener('pageshow',e=>{if(e.persisted){

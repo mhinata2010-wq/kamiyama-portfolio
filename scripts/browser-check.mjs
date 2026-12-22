@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { coloredBuildings, constructionOrder } from '../js/architecture-data.mjs';
+import { exhibitKinds } from '../js/architecture-exhibits.mjs';
 const tourIds=constructionOrder(coloredBuildings).map(b=>b.id);
 async function scrollRoom(page,i){
  await page.evaluate(({i,n})=>{const j=document.querySelector('[data-architecture-journey]'),h=j.querySelector('.architecture-hero');window.scrollTo({top:scrollY+j.getBoundingClientRect().top+(j.offsetHeight-h.offsetHeight)*(i+.87)/(n+1),behavior:'instant'})},{i,n:tourIds.length});
@@ -17,7 +18,15 @@ async function scrollRoom(page,i){
  assert.equal(await page.locator('[data-architecture-stage]').getAttribute('data-window-phase'),'inside');
  assert.equal(await page.locator('[data-architecture-stage]').getAttribute('data-projection'),'perspective');
  assert.equal(await page.locator('.architecture-room').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
- assert.equal(await page.locator('[data-room="'+tourIds[i]+'"]').evaluate(e=>getComputedStyle(e).transform.startsWith('matrix(')),true);
+ const model=coloredBuildings.find(b=>b.id===tourIds[i]);
+ assert.equal(await page.locator('[data-architecture-stage]').getAttribute('data-exhibit-kind'),exhibitKinds[model.projectId]);
+ assert.ok(Number(await page.locator('[data-architecture-stage]').getAttribute('data-exhibit-meshes'))>=5);
+ assert.equal(await page.locator('[data-room="'+tourIds[i]+'"]').evaluate(e=>getComputedStyle(e).transform),'none');
+ assert.equal(await page.locator('.journey-nav,.journey-progress,[data-journey-label]').count(),0);
+ const link=page.locator('[data-room-detail="'+tourIds[i]+'"]');
+ const r=await link.boundingBox(),v=page.viewportSize();
+ assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<=v.width+1&&r.y+r.height<=v.height+1);
+ await page.waitForFunction(()=>{const s=document.querySelector('[data-architecture-stage]');return s.dataset.exhibitImages===s.dataset.exhibitExpectedImages},{},{timeout:10000});
 }
 const base = process.env.PORTFOLIO_TEST_URL || 'http://127.0.0.1:8000';
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
@@ -47,9 +56,10 @@ try {
  assert.equal(await page.locator('header nav a[href="/about/"]').isVisible(),true);
  await page.evaluate(()=>{const j=document.querySelector('[data-architecture-journey]'),h=j.querySelector('.architecture-hero');window.scrollTo({top:(j.offsetHeight-h.offsetHeight)*.55/8,behavior:'instant'})});
  await page.waitForSelector('[data-window-phase="outside"]');
- assert.ok((await page.locator('.architecture-room').evaluate(e=>getComputedStyle(e).clipPath)).startsWith('polygon('));
+ assert.equal(await page.locator('.architecture-room').isVisible(),false);
+ assert.equal(await page.locator('.journey-nav,.journey-progress,[data-journey-label]').count(),0);
  await page.screenshot({path:'test-artifacts/window-approach.png',animations:'disabled'});
- for(let i=0;i<tourIds.length;i++)await scrollRoom(page,i);
+ for(let i=0;i<tourIds.length;i++){await scrollRoom(page,i);await page.screenshot({path:'test-artifacts/gallery-'+tourIds[i]+'.png',animations:'disabled'})}
  assert.ok(await page.locator('header nav a[href="/about/"]').isVisible());
  await scrollRoom(page,0);
  await page.screenshot({path:'test-artifacts/scroll-first-room.png',animations:'disabled'});
@@ -75,7 +85,7 @@ try {
  await page.waitForURL('**/works/zone/');
  await page.goBack();
  await page.waitForSelector('[data-state="Idle"]',{timeout:15000});
- report.push('Architecture: staged name/construction/portfolio, seven scroll rooms forward and reverse, WebGL, keyboard/click entry, Escape exit');
+ report.push('Architecture: staged name/construction/portfolio, seven unique procedural 3D galleries and image assets, no facade DOM overlay/step counter, reversible scroll, WebGL, keyboard/click entry, Escape exit');
  async function visit(path){
    const response=await page.goto(base+path,{waitUntil:'load'});
    assert.equal(response.status(),200,path);
