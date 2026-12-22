@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { coloredBuildings, constructionOrder } from '../js/architecture-data.mjs';
+const tourIds=constructionOrder(coloredBuildings).map(b=>b.id);
+async function scrollRoom(page,i){
+ await page.evaluate(({i,n})=>{const j=document.querySelector('[data-architecture-journey]'),h=j.querySelector('.architecture-hero');window.scrollTo({top:scrollY+j.getBoundingClientRect().top+(j.offsetHeight-h.offsetHeight)*(i+.87)/(n+1),behavior:'instant'})},{i,n:tourIds.length});
+ await page.waitForSelector('[data-state="Tour"]');
+ await page.waitForSelector('[data-room="'+tourIds[i]+'"]:not([hidden])');
+ assert.equal(await page.locator('.architecture-room.tour-open').getAttribute('role'),'region');
+ assert.equal(await page.locator('.architecture-room.tour-open').getAttribute('aria-modal'),null);
+}
 const base = process.env.PORTFOLIO_TEST_URL || 'http://127.0.0.1:8000';
 const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 const errors=[];
@@ -9,14 +18,27 @@ await mkdir('test-artifacts',{recursive:true});
 try {
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage();
+ page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/',{waitUntil:'domcontentloaded'});
- await page.waitForSelector('[data-state="Constructing"],[data-state="Idle"]',{timeout:15000});
+ await page.waitForSelector('[data-intro-phase="name"]',{timeout:15000});
+ assert.equal(await page.locator('.intro-name').textContent(),'MIYAJI HINATA');
+ assert.equal(await page.locator('.intro-name').isVisible(),true);
+ assert.equal(await page.locator('.architecture-copy').isVisible(),false);
+ await page.screenshot({path:'test-artifacts/intro-name.png',animations:'allow'});
+ await page.waitForSelector('[data-intro-phase="build"]',{timeout:15000});
  await page.screenshot({path:'test-artifacts/construction-desktop.png',animations:'allow'});
  await page.waitForSelector('[data-state="Idle"]',{timeout:10000});
  assert.equal(await page.locator('#architecture-canvas').isVisible(),true);
  assert.equal(await page.locator('.architecture-index [data-building-link]').count(),7);
  assert.equal(await page.locator('.architecture-stage').evaluate(e=>e.classList.contains('webgl-ready')),true);
  await page.screenshot({path:'test-artifacts/architecture-desktop.png',animations:'disabled'});
+ assert.equal(await page.locator('h1').textContent(),'PORTFOLIO.');
+ for(let i=0;i<tourIds.length;i++)await scrollRoom(page,i);
+ await scrollRoom(page,0);
+ await page.screenshot({path:'test-artifacts/scroll-first-room.png',animations:'disabled'});
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await page.waitForSelector('[data-state="Idle"]');
+ assert.equal(await page.locator('.architecture-room').isVisible(),false);
  const stageRect=await page.locator('.architecture-stage').boundingBox();
  await page.mouse.click(stageRect.x+stageRect.width*.5,stageRect.y+stageRect.height*.78);
  await page.waitForSelector('[data-state="Room"]',{timeout:12000});
@@ -35,8 +57,7 @@ try {
  await page.waitForURL('**/works/zone/');
  await page.goBack();
  await page.waitForSelector('[data-state="Idle"]',{timeout:15000});
- report.push('Architecture: WebGL construction, 7 links, keyboard entry, camera/room, Escape exit');
- page.on('pageerror',e=>errors.push(e.message));
+ report.push('Architecture: staged name/construction/portfolio, seven scroll rooms forward and reverse, WebGL, keyboard/click entry, Escape exit');
  async function visit(path){
    const response=await page.goto(base+path,{waitUntil:'load'});
    assert.equal(response.status(),200,path);
@@ -55,8 +76,8 @@ try {
  await page.setViewportSize({width:1440,height:900});
  await visit('/');
  await page.waitForSelector('[data-state="Idle"]',{timeout:12000});
- await page.screenshot({path:'test-artifacts/home-desktop.png',fullPage:true,animations:'disabled'});
- await page.getByRole('link',{name:'制作実績を見る →'}).first().click();
+ await page.screenshot({path:'test-artifacts/home-desktop.png',fullPage:false,animations:'disabled'});
+ await page.locator('.architecture-index > a[href="/works/"]').click();
  await page.waitForURL('**/works/');
  assert.equal(await page.locator('.project-card:visible').count(),5);
  await page.getByRole('button',{name:'Motion',exact:true}).click();
@@ -89,10 +110,18 @@ try {
  await visit('/');
  await page.waitForSelector('[data-state="Idle"]',{timeout:12000});
  assert.equal(await page.locator('#architecture-skip').isVisible(),false);
+ assert.equal(await page.locator('.journey-enabled').count(),0);
  await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'test-artifacts/home-mobile.png',fullPage:true,animations:'disabled'});
  await visit('/works/');
  await page.screenshot({path:'test-artifacts/works-mobile.png',fullPage:true,animations:'disabled'});
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const mobileTour=await mobile.newPage();
+ await mobileTour.goto(base+'/');
+ await mobileTour.waitForSelector('[data-state="Idle"]',{timeout:15000});
+ await scrollRoom(mobileTour,0);
+ await mobileTour.screenshot({path:'test-artifacts/scroll-mobile-room.png',animations:'disabled'});
+ await mobile.close();
  const noJS=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:844}});
  const fallback=await noJS.newPage();
  await fallback.goto(base+'/');
