@@ -86,3 +86,9 @@ export function openings(b){
  return [...windows,{kind:'entrance',x:b.entrancePosition[0],y:b.entrancePosition[1],w:b.entranceSize[0],h:b.entranceSize[1]}];
 }
 export const coloredBuildings=allocate();
+
+// Gallery is physically behind the right-hand window, within the existing shell.
+export function galleryLayout(b){
+ const window=openings(b)[1],front=b.depth/2,back=-b.depth/2+.12;
+ return {window,front,back,tunnel:front-.26,left:-b.width/2+.09,right:b.width/2-.09,floor:window.y-1.43,ceiling:Math.min(b.height-.075,window.y+1.22),centerY:window.y-.14};
+}

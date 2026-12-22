@@ -154,3 +154,56 @@ body{background:var(--bg);color:var(--ink)}
 }
 @media(max-height:560px) and (orientation:landscape){.architecture-room.tour-open .room-visual>img{max-height:38vh}.architecture-room.tour-open .room-copy h2{font-size:1.6rem}.architecture-room.tour-open .room-exhibit{gap:18px}}
 @media(prefers-reduced-motion:reduce){.architecture-copy,.intro-name,.header{transition:none!important}}
+
+/* Actual room geometry remains visible throughout the window pass. DOM exhibits
+   are affine-projected onto the rear wall by the same orthographic camera. */
+.architecture-experience .architecture-page .header{position:fixed;background:var(--teal);z-index:15}
+.architecture-experience.architecture-interior .architecture-page .header{background:var(--sand);border-bottom:1px solid #31183320}
+.architecture-experience .journey-nav{min-height:42px;background:var(--deep-plum);justify-content:center}
+.architecture-experience .journey-progress{width:clamp(60px,15vw,170px)}
+.architecture-experience .architecture-index{position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;z-index:20}
+.architecture-experience .architecture-index:focus-within{left:12px;right:12px;bottom:55px;width:auto;height:auto;overflow:visible;clip-path:none;white-space:normal;padding:16px;background:var(--sand);box-shadow:0 12px 42px #31183355;max-width:900px;margin:auto}
+.architecture-room.mounted-room,.architecture-room.mounted-room.tour-open,.architecture-room.mounted-room.room-open{inset:0;display:block;background:transparent;color:var(--deep-plum);padding:0;overflow:hidden;overscroll-behavior:auto;animation:none;opacity:1;pointer-events:none;clip-path:none}
+.architecture-room.mounted-room .room-exhibit,.architecture-room.mounted-room.tour-open .room-exhibit{position:absolute;top:0;left:0;transform-origin:0 0;max-width:none;margin:0;padding:clamp(12px,2.5vw,36px);border:0;border-left:clamp(4px,.6vw,10px) solid var(--room-accent);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,46px);background:#fff7e9;color:var(--deep-plum);box-shadow:0 4px 8px #31183326;pointer-events:none;overflow:hidden}
+.architecture-room.mounted-room .room-exhibit[hidden]{display:none!important}
+.architecture-room.mounted-room .room-visual{min-width:0}
+.architecture-room.mounted-room .room-visual .cover{border-radius:0;aspect-ratio:4/3;background:#f4eee6}
+.architecture-room.mounted-room .room-visual>img{width:100%;height:auto;max-height:37vh;object-fit:contain;background:#f4eee6}
+.architecture-room.mounted-room .room-visual>p{color:var(--muted);font-size:11px}
+.architecture-room.mounted-room .room-copy{border:0;padding:0;min-width:0}
+.architecture-room.mounted-room .room-copy .eyebrow{color:var(--burgundy)}
+.architecture-room.mounted-room .room-copy h2{font-size:clamp(1.65rem,3.7vw,3.8rem);line-height:1.06;overflow-wrap:anywhere;margin-block:10px}
+.architecture-room.mounted-room .room-copy>p:not(.eyebrow){font-size:clamp(.78rem,1.1vw,1.02rem);line-height:1.65}
+.architecture-room.mounted-room .room-copy dl{display:none}
+.architecture-room.mounted-room .room-copy .button{background:var(--deep-plum);color:var(--sand);border-color:var(--deep-plum);margin-top:20px;pointer-events:none}
+.architecture-room.mounted-room.panel-interactive .room-copy .button{pointer-events:auto}
+.architecture-room.mounted-room .room-type{background:var(--room-accent);border:0;min-height:180px;padding:20px;color:var(--deep-plum);font-size:clamp(1.6rem,3vw,3rem)}
+.architecture-room.mounted-room .room-close{position:absolute;left:20px;top:94px;z-index:10;display:none;pointer-events:auto;border:1px solid var(--deep-plum)}
+.architecture-room.mounted-room.room-open.panel-interactive .room-close{display:block}
+.architecture-room.mounted-room.tour-open .room-close{display:none}
+.architecture-experience .architecture-hero.manual-active .architecture-overlay #architecture-reset{position:fixed;bottom:20px;left:20px}
+@media(max-width:720px){
+ .architecture-experience .architecture-page .header nav{gap:clamp(7px,2vw,18px)}
+ .architecture-experience .architecture-page .header nav a{font-size:clamp(10px,2.6vw,13px);white-space:nowrap}
+ .architecture-room.mounted-room .room-exhibit,.architecture-room.mounted-room.tour-open .room-exhibit{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:14px 14px 18px;align-content:center}
+ .architecture-room.mounted-room .room-visual .cover{aspect-ratio:16/10;max-height:24vh}
+ .architecture-room.mounted-room .room-visual>img{max-height:23vh}
+ .architecture-room.mounted-room .room-copy h2{font-size:clamp(1.4rem,6vw,2rem);margin:5px 0 8px}
+ .architecture-room.mounted-room .room-copy>p:not(.eyebrow){font-size:12px;line-height:1.55}
+ .architecture-room.mounted-room .room-copy .button{margin-top:12px;padding:10px 12px;font-size:12px}
+ .architecture-room.mounted-room .room-type{min-height:100px;font-size:1.5rem}
+ .architecture-room.mounted-room .room-close{top:100px;left:12px}
+}
+@media(max-height:580px){
+ .architecture-room.mounted-room .room-exhibit,.architecture-room.mounted-room.tour-open .room-exhibit{padding:9px;gap:8px}
+ .architecture-room.mounted-room .room-copy h2{font-size:clamp(1.1rem,3vw,2rem)}
+ .architecture-room.mounted-room .room-copy>p:not(.eyebrow){font-size:11px;line-height:1.4}
+ .architecture-room.mounted-room .room-copy .button{margin-top:6px;min-height:40px}
+}
+.architecture-room.mounted-room .room-copy dl,.architecture-room.mounted-room.tour-open .room-copy dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 10px;font-size:clamp(10px,.85vw,13px);line-height:1.45;margin:12px 0 0}
+.architecture-room.mounted-room .room-copy dd{overflow-wrap:anywhere}
+@media(max-width:720px){
+ .architecture-room.mounted-room .room-copy dl,.architecture-room.mounted-room.tour-open .room-copy dl{grid-template-columns:1fr;gap:2px;margin-top:8px;font-size:11px}
+ .architecture-room.mounted-room .room-copy dd+dt{margin-top:3px}
+}
+@media(max-height:580px){.architecture-room.mounted-room .room-copy dl,.architecture-room.mounted-room.tour-open .room-copy dl{display:none}}
