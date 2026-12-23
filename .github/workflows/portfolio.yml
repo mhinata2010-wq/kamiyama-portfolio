@@ -13,15 +13,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check js/renewal.js && node --check scripts/build.mjs && node --check scripts/content.mjs
-      - run: node scripts/build.mjs
+      - run: npm run lint
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
       - run: git diff --exit-code
       - run: python3 scripts/validate.py
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: npx playwright install --with-deps chromium
       - name: Browser quality check
         run: |
-          python3 -m http.server 8000 > /tmp/portfolio-server.log 2>&1 &
+          python3 -m http.server 8000 --directory dist > /tmp/portfolio-server.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
           node scripts/browser-check.mjs
       - uses: actions/upload-artifact@v4

@@ -48,7 +48,7 @@ pages = {}
 references = 0
 assets = set()
 for file in sorted(root.rglob("*.html")):
-    if "node_modules" in file.parts: continue
+    if "node_modules" in file.parts or "dist" in file.parts: continue
     rel = file.relative_to(root).as_posix()
     url = "/" + rel.replace("index.html", "") if rel.endswith("index.html") else "/" + rel
     p = Page()
@@ -60,6 +60,9 @@ for file in sorted(root.rglob("*.html")):
     pages[url] = p
 assert len(pages) == 17, len(pages)
 for url, p in pages.items():
+    og = urlsplit(p.meta.get("og:image", ""))
+    if og.netloc == urlsplit(origin).netloc and og.path.lstrip("/") in original:
+        assets.add(og.path.lstrip("/"))
     for ref in p.refs:
         if ref.startswith("#"):
             assert ref[1:] in p.ids, (url, ref)
@@ -77,7 +80,9 @@ if "--source-only" not in sys.argv:
     assert all((root/p).is_file() for p in original), "Original asset missing"
 for project in ["fieldnote","zone","lasting-experiences","bamboo-bookmark","bamboo-lampshade"]:
     assert "/works/"+project+"/" in pages
-assert {"works","about","news","contact","motion-design","type-series-title","fieldnote-title"} <= pages["/"].ids
+assert {"architecture","architecture-index","architecture-canvas"} <= pages["/"].ids
+assert not {"works","about","news","contact","capabilities","approach"} & pages["/"].ids
+assert "news" in pages["/about/"].ids
 assert "google-site-verification" in pages["/"].meta
 sitemap = ET.parse(root/"sitemap.xml")
 urls = {x.text for x in sitemap.findall("{*}url/{*}loc")}
