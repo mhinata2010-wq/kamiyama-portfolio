@@ -78,18 +78,77 @@ function works(){
  if(!controls||!grid)return;
  const cards=[...grid.querySelectorAll('[data-project]')],status=document.querySelector('.filter-status'),empty=document.querySelector('#empty');
  let filter='all',view='grid';
+ const nav=document.querySelector('.gallery-nav');
+ let items=[],current=0;
+ function remember(){
+   history.replaceState({...history.state,view,filter,current},'',location.pathname+location.search+(view==='gallery'?'#gallery':''));
+ }
+ function show(step){
+   current=(current+step+items.length)%items.length;
+   items.forEach((card,i)=>{
+     let offset=i-current;
+     if(Math.abs(offset)>items.length/2)offset-=Math.sign(offset)*items.length;
+     card.dataset.side=Math.abs(offset)>1?'back':String(offset);
+     card.inert=offset!==0;
+   });
+   if(step)remember();
+   nav.querySelector('span').textContent=(current+1)+' / '+items.length+'　'+items[current].querySelector('h3').textContent.replace('↗','');
+ }
+ nav.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>show(i?1:-1));
+ document.addEventListener('keydown',e=>{
+   if(nav.hidden||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+   const focused=grid.contains(document.activeElement);
+   e.preventDefault();
+   show(e.key==='ArrowLeft'?-1:1);
+   if(focused)items[current].querySelector('a').focus({preventScroll:true});
+ });
+ let touch;
+ grid.addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
+ grid.addEventListener('touchend',e=>{
+   if(!touch||nav.hidden)return;
+   const end=e.changedTouches[0],dx=end.clientX-touch.clientX;
+   if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(end.clientY-touch.clientY)*1.5){
+     if(e.cancelable)e.preventDefault();
+     show(dx<0?1:-1);
+   }
+   touch=null;
+ },{passive:false});
  function rearrange(){
+   const wasGallery=grid.classList.contains('gallery');
    const first=new Map(cards.filter(c=>!c.hidden).map(c=>[c,c.getBoundingClientRect()]));
    cards.forEach(c=>{c.hidden=filter!=='all'&&!c.dataset.category.split(' ').includes(filter)});
    grid.classList.toggle('index',view==='index');
    const visible=cards.filter(c=>!c.hidden);
    empty.hidden=visible.length!==0;status.hidden=false;status.textContent=visible.length+'件の制作実績';
+   const gallery=view==='gallery';
+   grid.classList.toggle('gallery',gallery);
+   nav.hidden=!gallery||visible.length<2;
+   cards.forEach(card=>{
+     card.inert=false;
+     delete card.dataset.side;
+     if(gallery)card.getAnimations().forEach(a=>a.cancel());
+   });
+   if(gallery&&visible.length){
+     items=visible;
+     current=0;
+     show(0);
+   }
+   remember();
+   if(gallery||wasGallery)return;
    if(motion.matches||typeof Element.prototype.animate!=='function')return;
    visible.forEach(c=>{c.getAnimations().forEach(a=>a.cancel());const next=c.getBoundingClientRect(),old=first.get(c);if(!old)return;const dx=old.left-next.left,dy=old.top-next.top,sx=old.width/Math.max(next.width,1),sy=old.height/Math.max(next.height,1);if(Math.abs(dx)+Math.abs(dy)+Math.abs(sx-1)+Math.abs(sy-1)>.01)c.animate([{transformOrigin:'top left',transform:'translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')'},{transformOrigin:'top left',transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.75,.25,1)'});});
  }
  controls.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;controls.querySelectorAll('[data-filter]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));rearrange()}));
  controls.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.view;controls.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));rearrange()}));
- controls.hidden=false;rearrange();
+ controls.hidden=false;
+ const saved=history.state;
+ if(saved?.filter) [...controls.querySelectorAll('[data-filter]')].find(b=>b.dataset.filter===saved.filter)?.click();
+ if(location.hash==='#gallery'||saved?.view==='gallery'){
+   controls.querySelector('[data-view="gallery"]').click();
+   if(saved?.current&&saved.current<items.length)show(saved.current);
+ }else if(saved?.view==='index')controls.querySelector('[data-view="index"]').click();
+ else rearrange();
 }
 function process(){
  if(motion.matches||!('IntersectionObserver'in window))return;
