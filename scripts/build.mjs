@@ -19,7 +19,7 @@ function head(path,heading,desc,body,{image='/images/hero.jpg',type='WebPage',no
  const pageTitle=path==='/'?'宮地陽大 | Web Development・UI/UX Design Portfolio':heading+' | '+title;
  const canonical=origin+path;
  const json={"@context":"https://schema.org","@type":type,name:heading,url:canonical,description:desc,inLanguage:"ja", ...(type==='CreativeWork'?{creator:{"@type":"Person",name:"宮地陽大"}}:type==='ProfilePage'?{mainEntity:{"@type":"Person",name:"宮地陽大",url:canonical}}:{})};
- let navigation=nav.map(([url,name])=>`<a href="${path==="/"&&url==="/works/"?"/works/#gallery":url}"${path.startsWith(url)?' aria-current="page"':''}>${name}</a>`).join('');
+ let navigation=(path==='/'?[nav[0],['/works/#gallery','3D'],...nav.slice(1)]:nav).map(([url,name])=>`<a href="${url}"${path.startsWith(url)?' aria-current="page"':''}>${name}</a>`).join('');
  return `<!DOCTYPE html><html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(pageTitle)}</title>
 <meta name="description" content="${esc(desc)}"><meta name="robots" content="${noindex?'noindex, follow':'index, follow'}">
