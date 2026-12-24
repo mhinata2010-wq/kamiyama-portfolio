@@ -39,9 +39,8 @@ try {
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base+'/',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('[data-intro-phase="name"]',{timeout:15000});
- assert.equal(await page.locator('.intro-name').textContent(),'MIYAJI HINATA');
- assert.equal(await page.locator('.intro-name').isVisible(),true);
- assert.equal(await page.locator('.architecture-copy').isVisible(),false);
+ assert.equal(await page.locator('.intro-name,.architecture-kicker').count(),0);
+ assert.equal(await page.locator('.architecture-copy h1').isVisible(),true);
  await page.screenshot({path:'test-artifacts/intro-name.png',animations:'allow'});
  await page.waitForSelector('[data-intro-phase="build"]',{timeout:15000});
  await page.screenshot({path:'test-artifacts/construction-desktop.png',animations:'allow'});

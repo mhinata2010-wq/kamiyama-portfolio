@@ -1,0 +1,20 @@
+:root{--font-body:"iroha-23kaede-stdn",sans-serif;--font-display:"azo-mono","iroha-23kaede-stdn",monospace;--bg:#fff;--paper:#fff;--ink:#000;--muted:#000;--line:#000;--accent:#000;--blue:#fff;--sand:#fff;--orange:#000;--terracotta:#000;--coral:#000;--rose:#000;--burgundy:#000;--teal:#fff;--deep-blue:#000;--deep-plum:#000}
+html{color-scheme:light}body,button,input,textarea,select{font-family:var(--font-body);font-weight:400;font-style:normal;line-height:1.8;letter-spacing:.04em;color:#000;background:#fff;font-synthesis:none}
+h1,h2,h3,h4,h5,h6,nav,button,.button,.eyebrow,.brand,.brand-sub,.intro-name,.architecture-copy h1,.architecture-overlay,.architecture-tooltip,[lang="en"],.font-display{font-family:var(--font-display);font-weight:700;font-style:normal;font-synthesis:none}
+h1,.architecture-copy h1{line-height:1.05;letter-spacing:-.05em;text-shadow:none}h2,h3{letter-spacing:-.03em}.heading-ja{font-family:var(--font-body);font-weight:400;letter-spacing:.02em}
+body,.home-page,.architecture-page,.architecture-copy,.architecture-hero,.header,.home-page .header,.footer,.section,.page-intro,.contact-cta,.project-card,.skill-card,.skills-grid .skill-card,.proof-section,.proof-inner,.architecture-index,.architecture-room,.architecture-fallback,.architecture-stage,.architecture-overlay,.architecture-tooltip,.room-copy,.room-close,.room-type,.button.secondary,.contact-form,.project-copy,.cover,.gallery-nav,.gallery-nav button{color:#000;background-color:#fff;background-image:none;box-shadow:none;text-shadow:none}
+a,button,.button,.text-link,.header nav a,.home-page .header nav a,.brand,.eyebrow,.room-copy,.room-type,.architecture-copy,.architecture-theme,.architecture-brand,.architecture-description,.architecture-overlay p,.architecture-overlay button{color:#000}
+button,.button,.gallery-nav button,.menu-toggle,.architecture-overlay button,.room-close{background:#fff;color:#000;border:1px solid #000;border-radius:0}
+:is(a,button,.button):hover,:is(a,button,.button):focus-visible,.gallery-nav button:hover,.button.secondary:hover,.button:hover,.header nav a:hover{color:#fff;background:#000;border-color:#000;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:2px solid #000;outline-offset:3px}
+.page-intro,.project-card,.skill-card,.skills-grid .skill-card,.contact-cta,.architecture-index,.room-type,.room-copy,.cover,.architecture-overlay p,.architecture-overlay button,.header,.home-page .header{border-color:#000}
+.reading-progress,.brand-icon,.header .brand-icon,.header .brand-icon:after,.menu-toggle span,.hero-dot,.process-dot{background:#000;border-color:#000}
+.architecture-copy h1,.architecture-copy h1 span{color:#000}.architecture-experience .architecture-copy h1,.architecture-experience .architecture-copy h1 span,.architecture-loading .architecture-copy h1,.architecture-loading .architecture-copy h1 span{color:#000}
+.architecture-experience .architecture-copy,.architecture-loading .architecture-copy{background:transparent}
+.architecture-experience .architecture-hero[data-intro-phase="empty"] .architecture-copy,.architecture-experience .architecture-hero[data-intro-phase="name"] .architecture-copy{visibility:visible;opacity:1}
+.architecture-experience .architecture-hero[data-intro-phase="empty"] .architecture-copy h1,.architecture-experience .architecture-hero[data-intro-phase="name"] .architecture-copy h1{visibility:visible;opacity:1}
+.architecture-kicker,.intro-name{display:none!important}
+.architecture-copy{gap:0}.architecture-copy h1{font-size:clamp(3rem,5.2vw,6.5rem);white-space:normal;overflow-wrap:normal}.architecture-theme{margin-top:20px}
+@media(max-width:720px){.architecture-copy h1{font-size:clamp(2.65rem,12vw,4.35rem)}.architecture-copy{padding-top:18px}}
+.field-diagram,.field-diagram :is(div,span,i),.diagram-canvas,.diagram-schedule,.diagram-note,.diagram-header,.tile-ui,.tile-ui *{background-color:#fff;color:#000;border-color:#000;box-shadow:none}
+.field-diagram i,.tile-ui i{background:#000}
