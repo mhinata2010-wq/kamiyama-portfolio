@@ -19,6 +19,7 @@ for(const width of [1280,390]){
  });
  console.log(output,width,result);
  await page.screenshot({path:'docs/architecture-research/'+output+'-'+width+'.png'});
+ if(width===390)await page.locator('#architecture-canvas').screenshot({path:'docs/architecture-research/'+output+'-city.png'});
  await page.close();
 }
 await browser.close();

@@ -63,6 +63,8 @@ export function assemble(T,b,group){
  // Continuous footing below the exhibition floor; return walls stop at
  // the inner face of the portal. No triangles span the camera corridor.
  box('foot',shade,w+.14,.16,d+.14,0,-.043,0);
+ // Shallow offset apron, below the path surface, grounds the plinth.
+ box('foot','#CDAB96',w+.37,.018,d+.34,.10,-.012,-.08);
  box('foot',P.Sand,door.w+.28,.074,.54,door.x,0,z+.27);
  for(const [a,c] of [[-x,left],[right,x]])
   box('skin',paint,c-a,s,.34,(a+c)/2,s/2,z-.17);
@@ -95,8 +97,14 @@ export function assemble(T,b,group){
  const rail=(y,c,color=steel)=>box('frame',color,w+.14,.105,.115,0,y,c);
  const front=z+.065;
  const base=s+.12;
+ function enclosure(y,top,width,depth,a,c){
+  for(const side of [-1,1]){
+   box('skin',glass,width,top-y,.04,a,(top+y)/2,c+side*(depth/2-.02));
+   box('skin',glass,.04,top-y,depth-.08,a+side*(width/2-.02),(top+y)/2,c);
+  }
+ }
  const glazing=(y,top)=>{
-  box('skin',glass,w-.12,top-y,d-.12,0,(top+y)/2,0);
+  enclosure(y,top,w-.12,d-.12,0,0);
   for(let i=0;i<=6;i++)box('skin',cap,.048,top-y,.09,(w-.12)*(i/6-.5),(top+y)/2,z-.04);
  };
  function foundry(){
@@ -118,6 +126,9 @@ export function assemble(T,b,group){
    const a=-x+i*w/3,c=a+w/3;
    beam('roof',paint,[a,h,0],[c,h+.55,0],.115,d+.26);
    box('roof',glass,.075,.55,d,c,h+.275,0);
+   const cheek=new T.Shape();
+   cheek.moveTo(0,0);cheek.lineTo(w/3,0);cheek.lineTo(w/3,.55);cheek.closePath();
+   for(const end of [-z,z-.04])profile('skin',P.Teal,cheek,.04,a,h,end);
    for(const end of [-z,z])beam('roof',steel,[a,h,end],[c,h+.55,end],.07);
   }
  }
@@ -169,6 +180,11 @@ export function assemble(T,b,group){
    for(const y of [.15,1.04,eave-.12])box('frame',steel,.09,.085,d+.18,side*(x+.09),y,0);
   }
   for(const c of [-z,0,z])rail(eave-.08,c);
+  for(const a of [left-.08,right+.08])column(a,front,0,eave);
+  for(const side of [-1,1]){
+   const a=side*(x+.23)/2;
+   box('roof',steel,.085,.09,d+.5,a,(ridge+eave-.14)/2-.08,0);
+  }
   box('roof',steel,.14,.14,d+.63,0,ridge,0);
   for(let i=0;i<7;i++)column(right+.14+i*(x-right-.23)/6,front,0,head,P.Sand,.065);
   box('frame',steel,x-right,.085,.10,(x+right)/2,.13,front);
@@ -176,7 +192,7 @@ export function assemble(T,b,group){
  function photo(){
   // A sequence of progressively offset viewfinders around a recessed studio.
   schedule.roof=[.53,.9];
-  box('skin',glass,w-.4,h-base-.18,d-.52,-.06,(base+h-.18)/2,-.14);
+  enclosure(base,h-.18,w-.4,d-.52,-.06,-.14);
   for(let i=0;i<4;i++){
    const c=-z+i*(d+.3)/3,y=h-.18+i*.12;
    for(const side of [-1,1])column(side*(x+.08),c,0,y,paint,.16);

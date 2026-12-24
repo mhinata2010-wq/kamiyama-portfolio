@@ -54,16 +54,28 @@ async function initialize(){
   const add=(geo,color,x,y,z,kind,axis='y')=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);m.userData={kind,axis};group.add(m);if(kind)animated.push(m);return m};
   const groundW=mobile?9.2:18.2,groundD=mobile?34:14.2,groundZ=mobile?-2:0;
   add(new T.BoxGeometry(groundW,.18,groundD),palette.Sand,0,-.11,groundZ,'ground');
+  // Keep circulation at or below the floor datum. Routes pass between
+  // footprints; the entrance landing bridges the remaining setback.
+  const path=(w,d,x,z,color=palette.DeepBlue)=>add(new T.BoxGeometry(w,.035,d),color,x,.002,z,'road',w>d?'x':'z');
   if(mobile){
-   add(new T.BoxGeometry(1.18,.055,31.6),palette.DeepBlue,0,.012,-2,'road','z');
-   for(const b of data)add(new T.BoxGeometry(4.5,.06,.56),b.position[0]>0?palette.Coral:palette.Rose,0,.025,b.position[2],'road','x');
+   path(.44,32,3.92,-2);
+   for(const b of data){
+    const start=b.position[0]+b.entrancePosition[0];
+    path(3.92-start+.22,.32,(3.92+start)/2,b.position[2]+b.depth/2+.34,palette.Rose);
+   }
   }else{
-   add(new T.BoxGeometry(1.28,.055,12.6),palette.DeepBlue,.1,.012,0,'road','z');
-   add(new T.BoxGeometry(16.6,.055,1.10),palette.DeepBlue,0,.014,1.85,'road','x');
-   add(new T.BoxGeometry(13.8,.055,.82),palette.DeepBlue,-.4,.015,-2.55,'road','x');
+   path(.61,12.9,-2.32,.08);
+   path(15,.54,0,2.22);
+   path(15,.36,0,-1.95);
+   path(12.4,.42,0,6.46);
+   for(const b of data.filter(b=>b.detailUrl)){
+    const end=b.position[2]>3?6.46:b.position[2]<-3?-1.95:2.22;
+    const start=b.position[2]+b.depth/2;
+    path(.62,end-start,b.position[0]+b.entrancePosition[0],(start+end)/2,palette.Rose);
+   }
   }
-  const plaza=add(new T.CylinderGeometry(mobile?1.08:1.68,mobile?1.08:1.68,.09,64),palette.Coral,0,.03,mobile?-.7:1.75,'plaza','radial');
-  const treePositions=mobile?[-14,-10,-6,-2,2,6,10].flatMap((z,i)=>[[-3.5,z],[3.5,z+(i%2?.7:0)]]):[[-7,4.8],[-6,-2.2],[-1.6,5.6],[3,5.5],[7,2.1],[6.7,-2.3],[-6.9,-5],[.1,-5.2],[4.9,-5.1]];
+  add(new T.CylinderGeometry(mobile?.43:.68,mobile?.43:.68,.045,32),palette.Coral,mobile?3.92:-2.32,.006,mobile?1.8:2.22,'plaza','radial');
+  const treePositions=mobile?[-14,-10,-6,-2,2,6,10].flatMap((z,i)=>[[-3.5,z],[3.5,z+(i%2?.7:0)]]):[[-7,4.8],[-6,-2.2],[-2.84,5.6],[2.44,5.5],[7,2.1],[6.7,-2.3],[-6.9,-5],[-.4,-5.2],[8.3,-5.1]];
   for(const [x,z] of treePositions){const trunk=add(new T.CylinderGeometry(.08,.1,.46,8),'#785747',x,.23,z,'tree');const crown=add(new T.ConeGeometry(.31,.78,12),'#6C814D',x,.77,z,'tree');trunk.userData.axis='y';crown.userData.axis='y'}
   scene.add(group);
   return {group,setProgress(p){group.visible=p>.001;for(const m of animated){const q=Math.max(.001,p);if(m.userData.axis==='x')m.scale.x=q;else if(m.userData.axis==='z')m.scale.z=q;else if(m.userData.axis==='radial')m.scale.set(q,q,q);else m.scale.y=q}},dispose(){group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(group)}};
