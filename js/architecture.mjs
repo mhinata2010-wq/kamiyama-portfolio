@@ -44,8 +44,10 @@ async function initialize(){
  }
  function citySign(b,group,plane){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=150;const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#FFF6E8';ctx.fillRect(0,0,768,150);ctx.fillStyle=b.baseColor;ctx.fillRect(0,0,22,150);ctx.fillStyle='#311833';ctx.font='800 76px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.title,400,77,690);
+  const drawSign=()=>{ctx.fillStyle='#fff';ctx.fillRect(0,0,768,150);ctx.fillStyle='#000';ctx.fillRect(0,0,22,150);ctx.font='700 76px azo-mono, iroha-23kaede-stdn, monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.title,400,77,690)};
+  drawSign();
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+  document.fonts?.load('700 76px azo-mono',b.title).then(()=>{if(!texture.source)return;drawSign();texture.needsUpdate=true;draw()}).catch(()=>{});
   const sign=solid(new T.PlaneGeometry(Math.min(2.2,b.width*.68),.29),0xffffff,plane,group,...group.userData.sign);sign.material.map=texture;sign.material.toneMapped=false;
   return texture;
  }
