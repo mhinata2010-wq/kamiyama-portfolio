@@ -29,7 +29,7 @@ async function scrollRoom(page,i){
  await page.waitForFunction(()=>{const s=document.querySelector('[data-architecture-stage]');return s.dataset.exhibitImages===s.dataset.exhibitExpectedImages},{},{timeout:10000});
 }
 const base = process.env.PORTFOLIO_TEST_URL || 'http://127.0.0.1:8000';
-const browser=await chromium.launch({headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
 const errors=[];
 const report=[];
 await mkdir('test-artifacts',{recursive:true});
@@ -154,6 +154,14 @@ try {
  await mobileTour.goto(base+'/');
  await mobileTour.waitForSelector('[data-state="Idle"]',{timeout:15000});
  assert.equal(await mobileTour.locator('.journey-enabled').count(),0);
+ const canvas=mobileTour.locator('#architecture-canvas');
+ await canvas.evaluate(e=>e.scrollIntoView({block:'end',behavior:'instant'}));
+ const bounds=await canvas.boundingBox();
+ await mobileTour.touchscreen.tap(bounds.x+bounds.width*.21,bounds.y+bounds.height*.84);
+ await mobileTour.waitForSelector('[data-state="Room"]',{timeout:15000});
+ assert.equal(await mobileTour.locator('[data-room="b-fieldnote"]').isVisible(),true);
+ await mobileTour.locator('.room-close').tap();
+ await mobileTour.waitForSelector('[data-state="Idle"]',{timeout:15000});
  await mobileTour.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
  await mobileTour.waitForTimeout(300);
  assert.equal(await mobileTour.locator('[data-architecture-stage]').getAttribute('data-state'),'Idle');

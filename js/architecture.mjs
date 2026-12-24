@@ -1,5 +1,6 @@
+import {assemble} from './architecture-structure.mjs';
 // Procedural architectural scene. Static links and generated illustration remain usable if loading fails.
-import {coloredBuildings,constructionOrder,frame,openings,palette,galleryLayout,layoutBuildings} from './architecture-data.mjs';
+import {coloredBuildings,constructionOrder,frame,palette,galleryLayout,layoutBuildings} from './architecture-data.mjs';
 import {createGalleryExhibit} from './architecture-exhibits.mjs';
 const stage=document.querySelector('[data-architecture-stage]');
 if(stage) initialize().catch(()=>fallback());
@@ -37,127 +38,71 @@ async function initialize(){
  function setState(s){state=s;stage.dataset.state=s}
  function message(s){status.textContent=s}
  const material=(color,plane)=>new T.MeshBasicMaterial({color,side:T.DoubleSide,...(plane?{clippingPlanes:[plane]}:{})});
- // Native geometry rather than scaled images: rectangle strips leave actual wall openings.
- function quad(verts,points){for(const i of [0,1,2,0,2,3])verts.push(...points[i])}
- function mesh(verts,color,plane,group){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeBoundingSphere();const m=new T.Mesh(g,material(color,plane));group.add(m);return m}
  function solid(geometry,color,plane,group,x=0,y=0,z=0){
   const m=new T.Mesh(geometry,new T.MeshBasicMaterial({color,clippingPlanes:plane?[plane]:[]}));
   m.position.set(x,y,z);group.add(m);return m;
  }
- function box(group,plane,w,h,d,x,y,z,color){return solid(new T.BoxGeometry(w,h,d),color,plane,group,x,y,z)}
  function citySign(b,group,plane){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=150;const ctx=canvas.getContext('2d');
-  ctx.fillStyle='#FFF6E8';ctx.fillRect(0,0,768,150);ctx.fillStyle=b.baseColor;ctx.fillRect(0,0,22,150);ctx.fillStyle='#311833';ctx.font='800 58px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.title,400,77,690);
+  ctx.fillStyle='#FFF6E8';ctx.fillRect(0,0,768,150);ctx.fillStyle=b.baseColor;ctx.fillRect(0,0,22,150);ctx.fillStyle='#311833';ctx.font='800 76px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.title,400,77,690);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-  const sign=solid(new T.PlaneGeometry(Math.min(2.2,b.width*.68),.43),0xffffff,plane,group,0,b.height-.31,b.depth/2+.055);sign.material.map=texture;sign.material.toneMapped=false;
+  const sign=solid(new T.PlaneGeometry(Math.min(2.2,b.width*.68),.29),0xffffff,plane,group,...group.userData.sign);sign.material.map=texture;sign.material.toneMapped=false;
   return texture;
- }
- function landmark(b,group,plane){
-  const z=b.depth/2,front=z+.035,accent=b.topColor,dark=b.shadowColor;
-  switch(b.buildingType){
-   case 'stepped-workflow':
-    for(let i=0;i<4;i++)box(group,plane,b.width*(.92-i*.13),.24,b.depth*(.82-i*.08),0,b.height+.12+i*.24,-.16-i*.08,i%2?accent:b.frontColor);
-    for(let i=0;i<3;i++)box(group,plane,.12,.62+i*.24,.12,-b.width*.38+i*.46,b.height+.31+i*.12,-.2,dark);
-    break;
-   case 'lens-cinema':{
-    const drum=solid(new T.CylinderGeometry(b.width*.43,b.width*.46,b.height*.78,48),b.sideColor,plane,group,0,b.height*.52,-.72);drum.scale.z=.58;
-    const ring=solid(new T.TorusGeometry(b.width*.29,.12,12,56),accent,plane,group,0,b.height*.66,front+.03);ring.rotation.z=Math.PI/2;
-    const lens=solid(new T.CircleGeometry(b.width*.22,48),palette.DeepBlue,plane,group,0,b.height*.66,front+.045);lens.rotation.z=.12;
-    break;
-   }
-   case 'stacked-frames':
-    [[0,b.height*.67,b.width*.72,b.height*.48],[-.45,b.height*.56,b.width*.58,b.height*.55],[.48,b.height*.62,b.width*.54,b.height*.42]].forEach(([x,y,w,h],i)=>{
-     const g=new T.Group();g.position.set(x,y,front+i*.035);g.rotation.z=(i-1)*.10;group.add(g);
-     box(g,plane,w,.10,.09,0,h/2,0,i===1?accent:dark);box(g,plane,w,.10,.09,0,-h/2,0,i===1?accent:dark);box(g,plane,.10,h,.09,-w/2,0,0,i===1?accent:dark);box(g,plane,.10,h,.09,w/2,0,0,i===1?accent:dark);
-    });
-    break;
-   case 'open-book':{
-    const left=box(group,plane,b.width*.58,.17,b.depth*.82,-b.width*.24,b.height+.18,-.12,b.frontColor);left.rotation.z=-.20;
-    const right=box(group,plane,b.width*.58,.17,b.depth*.82,b.width*.24,b.height+.18,-.12,accent);right.rotation.z=.20;
-    box(group,plane,.12,.46,b.depth*.86,0,b.height+.02,-.12,dark);
-    break;
-   }
-   case 'bamboo-lantern':
-    for(let i=0;i<12;i++){const x=-b.width*.46+i*b.width*.084;if(Math.abs(x-b.entrancePosition[0])<.58)continue;const rib=solid(new T.CylinderGeometry(.035,.055,b.height*.91,8),i%2?accent:b.frontColor,plane,group,x,b.height*.47,front+.10);rib.rotation.z=(i-5.5)*.007}
-    for(const y of [b.height*.22,b.height*.50,b.height*.78])box(group,plane,b.width*.96,.075,.08,0,y,front+.11,dark);
-    {const crown=solid(new T.CylinderGeometry(b.width*.30,b.width*.46,.34,24),accent,plane,group,0,b.height+.11,-.12);crown.rotation.y=.1}
-    break;
-   case 'geometric-complex':{
-    const cube=box(group,plane,b.width*.58,b.height*.42,b.depth*.64,-b.width*.26,b.height*.82,-.45,b.frontColor);cube.rotation.y=.18;
-    const tower=solid(new T.CylinderGeometry(.58,.72,b.height*.62,6),accent,plane,group,b.width*.28,b.height*.76,-.45);tower.rotation.y=.35;
-    solid(new T.SphereGeometry(.48,20,14),b.topColor,plane,group,b.width*.30,b.height+0.03,-.4);
-    break;
-   }
-   case 'layered-arches':
-    for(let i=0;i<4;i++){const arch=solid(new T.TorusGeometry(.72+i*.19,.10,10,36,Math.PI),i%2?accent:b.frontColor,plane,group,0,.89+i*.05,front+i*.08);arch.rotation.z=0}
-    for(const x of [-1,1])for(let i=0;i<4;i++)box(group,plane,.20,1.02,.14,x*(.72+i*.19),.5,front+i*.08,i%2?accent:b.frontColor);
-    break;
-  }
- }
- function constructionSite(b,bottom){
-  const group=new T.Group();group.position.set(...b.position);group.userData.id=b.id;group.userData.nonInteractive=true;
-  const plane=new T.Plane(new T.Vector3(0,-1,0),bottom),textures=[];
-  box(group,plane,b.width,.16,b.depth,0,.08,0,palette.Sand);
-  for(const x of [-1,0,1])for(const z of [-1,1])box(group,plane,.10,b.height*.72,.10,x*b.width*.42,b.height*.36,z*b.depth*.38,palette.DeepPlum);
-  for(const y of [.45,1.25,2.05]){for(const z of [-1,1])box(group,plane,b.width*.9,.10,.10,0,y,z*b.depth*.38,palette.Terracotta);for(const x of [-1,1])box(group,plane,.10,.10,b.depth*.76,x*b.width*.42,y,0,palette.Terracotta)}
-  for(const y of [.55,1.35,2.15]){const deck=box(group,plane,b.width*.94,.06,b.depth*.82,0,y,0,palette.Sand);deck.material.transparent=true;deck.material.opacity=.82}
-  box(group,plane,.16,b.height,.16,-b.width*.46,b.height/2,-b.depth*.34,palette.Orange);
-  box(group,plane,b.width*1.28,.13,.13,-b.width*.03,b.height-.12,-b.depth*.34,palette.Orange);box(group,plane,.07,.85,.07,b.width*.54,b.height-.52,-b.depth*.34,palette.DeepPlum);
-  for(let y=.35;y<b.height-.25;y+=.38)box(group,plane,.30,.035,.035,-b.width*.46,y,-b.depth*.25,palette.DeepPlum);
-  textures.push(citySign(b,group,plane));scene.add(group);const roof=new T.Object3D();group.add(roof);
-  return {b,group,plane,roof,bottom,top:b.height,textures,exhibit:null,nonInteractive:true};
  }
  function createInfrastructure(data,mobile){
   const group=new T.Group(),animated=[];group.name='city-infrastructure';
   const add=(geo,color,x,y,z,kind,axis='y')=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);m.userData={kind,axis};group.add(m);if(kind)animated.push(m);return m};
   const groundW=mobile?9.2:18.2,groundD=mobile?34:14.2,groundZ=mobile?-2:0;
   add(new T.BoxGeometry(groundW,.18,groundD),palette.Sand,0,-.11,groundZ,'ground');
+  // Keep circulation at or below the floor datum. Routes pass between
+  // footprints; the entrance landing bridges the remaining setback.
+  const path=(w,d,x,z,color=palette.DeepBlue)=>add(new T.BoxGeometry(w,.035,d),color,x,.002,z,'road',w>d?'x':'z');
   if(mobile){
-   add(new T.BoxGeometry(1.18,.055,31.6),palette.DeepBlue,0,.012,-2,'road','z');
-   for(const b of data)add(new T.BoxGeometry(4.5,.06,.56),b.position[0]>0?palette.Coral:palette.Rose,0,.025,b.position[2],'road','x');
+   path(.44,32,3.92,-2);
+   for(const b of data){
+    const start=b.position[0]+b.entrancePosition[0];
+    path(3.92-start+.22,.32,(3.92+start)/2,b.position[2]+b.depth/2+.34,palette.Rose);
+   }
   }else{
-   add(new T.BoxGeometry(1.28,.055,12.6),palette.DeepBlue,.1,.012,0,'road','z');
-   add(new T.BoxGeometry(16.6,.055,1.10),palette.DeepBlue,0,.014,1.85,'road','x');
-   add(new T.BoxGeometry(13.8,.055,.82),palette.DeepBlue,-.4,.015,-2.55,'road','x');
+   path(.61,12.9,-2.32,.08);
+   path(15,.54,0,2.22);
+   path(15,.36,0,-1.95);
+   path(12.4,.42,0,6.46);
+   for(const b of data.filter(b=>b.detailUrl)){
+    const end=b.position[2]>3?6.46:b.position[2]<-3?-1.95:2.22;
+    const start=b.position[2]+b.depth/2;
+    path(.62,end-start,b.position[0]+b.entrancePosition[0],(start+end)/2,palette.Rose);
+   }
   }
-  const plaza=add(new T.CylinderGeometry(mobile?1.08:1.68,mobile?1.08:1.68,.09,64),palette.Coral,0,.03,mobile?-.7:1.75,'plaza','radial');
-  const treePositions=mobile?[-14,-10,-6,-2,2,6,10].flatMap((z,i)=>[[-3.5,z],[3.5,z+(i%2?.7:0)]]):[[-7,4.8],[-6,-2.2],[-1.6,5.6],[3,5.5],[7,2.1],[6.7,-2.3],[-6.9,-5],[.1,-5.2],[4.9,-5.1]];
+  add(new T.CylinderGeometry(mobile?.43:.68,mobile?.43:.68,.045,32),palette.Coral,mobile?3.92:-2.32,.006,mobile?1.8:2.22,'plaza','radial');
+  const treePositions=mobile?[-14,-10,-6,-2,2,6,10].flatMap((z,i)=>[[-3.5,z],[3.5,z+(i%2?.7:0)]]):[[-7,4.8],[-6,-2.2],[-2.84,5.6],[2.44,5.5],[7,2.1],[6.7,-2.3],[-6.9,-5],[-.4,-5.2],[8.3,-5.1]];
   for(const [x,z] of treePositions){const trunk=add(new T.CylinderGeometry(.08,.1,.46,8),'#785747',x,.23,z,'tree');const crown=add(new T.ConeGeometry(.31,.78,12),'#6C814D',x,.77,z,'tree');trunk.userData.axis='y';crown.userData.axis='y'}
   scene.add(group);
   return {group,setProgress(p){group.visible=p>.001;for(const m of animated){const q=Math.max(.001,p);if(m.userData.axis==='x')m.scale.x=q;else if(m.userData.axis==='z')m.scale.z=q;else if(m.userData.axis==='radial')m.scale.set(q,q,q);else m.scale.y=q}},dispose(){group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(group)}};
  }
  function create(b,bottom){
-  if(b.buildingType==='construction-site')return constructionSite(b,bottom);
   const group=new T.Group();group.position.set(b.position[0],0,b.position[2]);group.userData.id=b.id;
   const textures=[];
-  const plane=new T.Plane(new T.Vector3(0,-1,0),bottom),x=b.width/2,z=b.depth/2,y=b.height;
-  const front=[],side=[],rear=[],window=[],reveal=[],doors=[];
-  const holes=openings(b),gallery=galleryLayout(b);
-  const span=(x0,x1,y0,y1,z0=z)=>[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0]];
-  const xs=[-x,x,...holes.flatMap(h=>[h.x-h.w/2,h.x+h.w/2])].sort((a,b)=>a-b);
-  const ys=[bottom,y,...holes.flatMap(h=>[h.y-h.h/2,h.y+h.h/2])].sort((a,b)=>a-b);
-  for(let i=0;i<xs.length-1;i++)for(let j=0;j<ys.length-1;j++){
-   const x0=xs[i],x1=xs[i+1],y0=ys[j],y1=ys[j+1],cx=(x0+x1)/2,cy=(y0+y1)/2;
-   if(holes.some(h=>Math.abs(cx-h.x)<h.w/2&&Math.abs(cy-h.y)<h.h/2))continue;
-   quad(front,span(x0,x1,y0,y1));
+  const plane=new T.Plane(new T.Vector3(0,-1,0),bottom);
+  const build=assemble(T,b,group);
+  if(!b.detailUrl){
+   textures.push(citySign(b,group,plane));
+   group.userData.nonInteractive=true;
+   scene.add(group);
+   return {b,group,build,plane,textures,nonInteractive:true};
   }
-  for(const o of holes){
-   const l=o.x-o.w/2,r=o.x+o.w/2,bot=o.y-o.h/2,top=o.y+o.h/2,back=z-(o.kind==='window'?.26:.55);
-   if(!(o.kind===gallery.window.kind&&o.x===gallery.window.x))quad(o.kind==='window'?window:doors,span(l,r,bot,top,back));
-   quad(reveal,[[l,bot,z],[l,bot,back],[l,top,back],[l,top,z]]);
-   quad(reveal,[[r,bot,back],[r,bot,z],[r,top,z],[r,top,back]]);
-   quad(reveal,[[l,bot,back],[r,bot,back],[r,bot,z],[l,bot,z]]);
-   quad(reveal,[[l,top,z],[r,top,z],[r,top,back],[l,top,back]]);
-  }
-  quad(side,[[x,bottom,-z],[x,bottom,z],[x,y,z],[x,y,-z]]);
-  quad(rear,[[-x,bottom,z],[-x,bottom,-z],[-x,y,-z],[-x,y,z]]);
-  quad(rear,span(-x,x,bottom,y,-z));
-  mesh(front,b.frontColor,plane,group);mesh(side,b.sideColor,plane,group);mesh(rear,b.sideColor,plane,group);
-  mesh(window,b.windowColor,plane,group);mesh(doors,b.entranceColor,plane,group);mesh(reveal,b.shadowColor,plane,group);
+  const gallery=galleryLayout(b);
   // The gallery is part of this mesh group, not a new scene. The selected window
   // has no dark rear cap: its four jambs lead into a real recessed chamber.
   const {left:l,right:r,floor:f,ceiling:c,back:k,tunnel:d}=gallery;
-  const wall=(points,color)=>{const v=[];quad(v,points);return mesh(v,color,plane,group)};
+  const positions=[],colors=[];
+  function wall(points,color){
+   const rgb=new T.Color(color);
+   for(const i of [0,1,2,0,2,3]){
+    positions.push(...points[i]);
+    colors.push(rgb.r,rgb.g,rgb.b);
+   }
+  }
   wall([[l,f,k],[r,f,k],[r,c,k],[l,c,k]],'#E9C9AD');
   wall([[l,f,d],[l,f,k],[l,c,k],[l,c,d]],b.sideColor);
   wall([[r,f,k],[r,f,d],[r,c,d],[r,c,k]],b.frontColor);
@@ -169,8 +114,12 @@ async function initialize(){
   // A shallow skirting board and ceiling light give the chamber a readable depth.
   wall([[l,f+.015,k+.012],[r,f+.015,k+.012],[r,f+.11,k+.012],[l,f+.11,k+.012]],b.sideColor);
   wall([[l+.20,c-.012,k+.28],[r-.20,c-.012,k+.28],[r-.20,c-.012,k+.43],[l+.20,c-.012,k+.43]],'#FFF1DC');
-  const roofVerts=[];quad(roofVerts,[[-x,0,-z],[x,0,-z],[x,0,z],[-x,0,z]]);
-  const roof=mesh(roofVerts,b.topColor,null,group);roof.position.y=bottom;
+  const lining=new T.BufferGeometry();
+  lining.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  lining.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const finish=material(0xffffff,plane);
+  finish.vertexColors=true;
+  group.add(new T.Mesh(lining,finish));
   const el=exhibitFor(b.id),meta={title:el.querySelector('h2').textContent,category:el.querySelector('.eyebrow').textContent,summary:el.querySelector('[data-room-summary]').textContent,role:el.querySelector('dd')?.textContent,tech:el.querySelectorAll('dd')[1]?.textContent};
   const makeExhibit=()=>createGalleryExhibit(T,b,gallery,plane,meta,stageWidth/stageHeight,()=>draw());
   let exhibit;
@@ -180,12 +129,17 @@ async function initialize(){
    exhibit={group:holder,activate(){ensure()?.activate()},get kind(){return real?.kind||b.buildingType},get objectMeshes(){return real?.objectMeshes||0},get loaded(){return real?.loaded||0},get expectedImages(){return real?.expectedImages||0},get objects(){return ensure()?.objects},dispose(){disposed=true;real?.dispose()}};
   }else exhibit=makeExhibit();
   group.add(exhibit.group);
-  landmark(b,group,plane);textures.push(citySign(b,group,plane));
+  textures.push(citySign(b,group,plane));
   scene.add(group);
-  return {b,group,plane,roof,bottom,top:y+.9,gallery,exhibit,textures};
+  return {b,group,plane,build,gallery,exhibit,textures};
  }
  function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
- function construct(m,p){const top=m.bottom+(m.top-m.bottom)*p;m.plane.constant=top;m.roof.position.y=Math.min(top,m.b.height);m.group.visible=p>.0001}
+ function construct(m,p){
+  m.group.visible=p>0;
+  m.build(p);
+  // Furniture and signage arrive only once the shell has enclosed the room.
+  m.plane.constant=(m.b.height+.2)*Math.max(0,(p-.65)/.35);
+ }
  function pose(){return {position:camera.position.clone(),target:target.clone(),zoom:camera.zoom,perspective:projectionBlend}}
  function apply(p){
   camera.position.copy(p.position);target.copy(p.target);camera.zoom=p.zoom;camera.lookAt(target);camera.updateProjectionMatrix();
@@ -212,7 +166,7 @@ async function initialize(){
    const shift=viewFrame.height*(innerWidth<=720?.22:.16);
    pos.y+=shift;look.y+=shift;
   }
-  return {position:pos,target:look,zoom:1}
+  return {position:pos,target:look,zoom:innerWidth>720?.85:1}
  }
  function ease(t){return t*t*(3-2*t)}
  function draw(){if(!destroyed&&visible&&!document.hidden){renderer.render(scene,camera);updateRoomState()}}
@@ -231,7 +185,7 @@ async function initialize(){
    // Empty teal → name → road/plaza formation → structural construction.
    phase(timeline<240?'empty':timeline<1120?'name':timeline<1280?'empty':timeline<1840?'roads':timeline<4140?'build':'buildings');
    infrastructure?.setProgress(Math.max(0,Math.min(1,(timeline-1240)/560)));
-   ordered.forEach((b,i)=>{const start=1740+i*220,duration=830;const p=Math.max(0,Math.min(1,(timeline-start)/duration)),model=models.get(b.id);if(model)construct(model,1-(1-p)**3)});
+   ordered.forEach((b,i)=>{const start=1740+i*220,duration=830;const p=Math.max(0,Math.min(1,(timeline-start)/duration)),model=models.get(b.id);if(model)construct(model,p)});
    if(timeline>=4420)complete();else request();
   }
   if(transition){

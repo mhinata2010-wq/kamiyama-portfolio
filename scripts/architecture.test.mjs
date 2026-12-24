@@ -13,3 +13,35 @@ import {exhibitKinds,exhibitLayout} from '../js/architecture-exhibits.mjs';
 test('each room has unique exhibit and layout stays within actual gallery',()=>{const rooms=buildings.filter(b=>b.detailUrl);assert.equal(new Set(Object.values(exhibitKinds)).size,rooms.length);for(const b of rooms){assert.ok(exhibitKinds[b.projectId]);const g=galleryLayout(b);for(const aspect of [.35,.5,.85,1,1.5,2.4]){const l=exhibitLayout(b,g,aspect);assert.ok(l.labelX-l.labelW/2>g.left&&l.labelX+l.labelW/2<g.right,b.id+' label width');assert.ok(l.labelY-l.labelH/2>g.floor&&l.labelY+l.labelH/2<g.ceiling,b.id+' label height');assert.ok(l.objectX-l.maxW/2>g.left&&l.objectX+l.maxW/2<g.right);assert.ok(l.objectZ-l.maxD/2>g.back&&l.objectZ+l.maxD/2<g.tunnel);assert.ok(l.maxH<g.ceiling-g.floor)}}});
 
 test('city registry exposes unique forms and independent growth/publication states',()=>{assert.equal(new Set(buildings.map(b=>b.buildingType)).size,buildings.length);for(const b of buildings){assert.equal(b.buildingId,b.id);assert.equal(b.dimensions.length,3);assert.equal(b.cameraTarget.length,3);assert.ok(['planning','development','validation','complete'].includes(b.developmentStatus));assert.ok(['public','system'].includes(b.publicationStatus))}const site=buildings.find(b=>b.buildingType==='construction-site');assert.ok(site&&!site.detailUrl&&site.title==='IN DEVELOPMENT')});
+
+import * as T from 'three';
+import {assemble} from '../js/architecture-structure.mjs';
+
+for(const b of coloredBuildings)test(b.id+' has a bounded staged structure and clear public portal',()=>{
+ const group=new T.Group(),build=assemble(T,b,group);
+ assert.ok(group.children.length<=5);
+ assert.ok(group.userData.sign.every(Number.isFinite));
+ const heights=new Map();
+ for(const p of [0,.1,.35,.7,1]){
+  build(p);
+  for(const m of group.children){
+   const cut=m.material.clippingPlanes[0].constant;
+   assert.ok(cut>=(heights.get(m)??-Infinity));
+   heights.set(m,cut);
+   if(p===0)assert.equal(m.visible,false);
+   if(p===1){
+    assert.ok(m.visible&&cut>=m.geometry.boundingBox.max.y);
+    assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+   }
+  }
+ }
+ if(!b.detailUrl)return;
+ const g=galleryLayout(b);
+ // Probe the entire clear width from the plaza to the inside of the jamb.
+ group.updateMatrixWorld(true);
+ for(const u of [-.46,0,.46])for(const v of [.1,.5,.95]){
+  const eye=new T.Vector3(g.window.x+u*g.window.w,v*g.window.h,g.front+1);
+  const ray=new T.Raycaster(eye,new T.Vector3(0,0,-1),0,1.6);
+  assert.equal(ray.intersectObject(group).length,0);
+ }
+});
