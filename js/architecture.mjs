@@ -1,3 +1,4 @@
+import {assemble} from './architecture-structure.mjs';
 // Procedural architectural scene. Static links and generated illustration remain usable if loading fails.
 import {coloredBuildings,constructionOrder,frame,openings,palette,galleryLayout,layoutBuildings} from './architecture-data.mjs';
 import {createGalleryExhibit} from './architecture-exhibits.mjs';
@@ -49,7 +50,7 @@ async function initialize(){
   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=150;const ctx=canvas.getContext('2d');
   ctx.fillStyle='#FFF6E8';ctx.fillRect(0,0,768,150);ctx.fillStyle=b.baseColor;ctx.fillRect(0,0,22,150);ctx.fillStyle='#311833';ctx.font='800 58px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.title,400,77,690);
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
-  const sign=solid(new T.PlaneGeometry(Math.min(2.2,b.width*.68),.43),0xffffff,plane,group,0,b.height-.31,b.depth/2+.055);sign.material.map=texture;sign.material.toneMapped=false;
+  const sign=solid(new T.PlaneGeometry(Math.min(2.2,b.width*.68),.43),0xffffff,plane,group,0,b.projectId==='fieldnote'?galleryLayout(b).ceiling-.21:b.height-.31,b.depth/2+.055);sign.material.map=texture;sign.material.toneMapped=false;
   return texture;
  }
  function landmark(b,group,plane){
@@ -152,8 +153,9 @@ async function initialize(){
   quad(side,[[x,bottom,-z],[x,bottom,z],[x,y,z],[x,y,-z]]);
   quad(rear,[[-x,bottom,z],[-x,bottom,-z],[-x,y,-z],[-x,y,z]]);
   quad(rear,span(-x,x,bottom,y,-z));
+  if(b.projectId!=='fieldnote'){
   mesh(front,b.frontColor,plane,group);mesh(side,b.sideColor,plane,group);mesh(rear,b.sideColor,plane,group);
-  mesh(window,b.windowColor,plane,group);mesh(doors,b.entranceColor,plane,group);mesh(reveal,b.shadowColor,plane,group);
+  mesh(window,b.windowColor,plane,group);mesh(doors,b.entranceColor,plane,group);mesh(reveal,b.shadowColor,plane,group);}
   // The gallery is part of this mesh group, not a new scene. The selected window
   // has no dark rear cap: its four jambs lead into a real recessed chamber.
   const {left:l,right:r,floor:f,ceiling:c,back:k,tunnel:d}=gallery;
@@ -180,12 +182,13 @@ async function initialize(){
    exhibit={group:holder,activate(){ensure()?.activate()},get kind(){return real?.kind||b.buildingType},get objectMeshes(){return real?.objectMeshes||0},get loaded(){return real?.loaded||0},get expectedImages(){return real?.expectedImages||0},get objects(){return ensure()?.objects},dispose(){disposed=true;real?.dispose()}};
   }else exhibit=makeExhibit();
   group.add(exhibit.group);
-  landmark(b,group,plane);textures.push(citySign(b,group,plane));
+  const build=b.projectId==='fieldnote'?assemble(T,b,group):null;
+  if(!build)landmark(b,group,plane);else roof.visible=false; textures.push(citySign(b,group,plane));
   scene.add(group);
-  return {b,group,plane,roof,bottom,top:y+.9,gallery,exhibit,textures};
+  return {b,group,plane,roof,bottom,top:y+.9,build,gallery,exhibit,textures};
  }
  function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
- function construct(m,p){const top=m.bottom+(m.top-m.bottom)*p;m.plane.constant=top;m.roof.position.y=Math.min(top,m.b.height);m.group.visible=p>.0001}
+ function construct(m,p){m.build?.(p);const top=m.bottom+(m.top-m.bottom)*p;m.plane.constant=top;m.roof.position.y=Math.min(top,m.b.height);m.group.visible=p>.0001}
  function pose(){return {position:camera.position.clone(),target:target.clone(),zoom:camera.zoom,perspective:projectionBlend}}
  function apply(p){
   camera.position.copy(p.position);target.copy(p.target);camera.zoom=p.zoom;camera.lookAt(target);camera.updateProjectionMatrix();
