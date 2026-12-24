@@ -153,3 +153,29 @@ body{background:var(--bg);color:var(--ink)}
  .architecture-room.mounted-room .room-copy .button{font-size:12px;padding:10px 14px}
  .architecture-experience .architecture-overlay{bottom:20px;left:10px}
 }
+
+/* Capabilities */
+.skills-grid {
+  gap: clamp(16px, 2vw, 26px);
+}
+.skills-grid .skill-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 2.4vw, 34px);
+  background: #fffcf7;
+  border: 1px solid #bda99c;
+  border-top: 4px solid var(--burgundy);
+  border-radius: 6px;
+  box-shadow: 0 4px 0 #3118330d;
+}
+.skill-card .skill-title h3 {
+  overflow-wrap: anywhere;
+}
+.skill-card .skill-evidence {
+  margin-top: auto;
+  padding-top: 20px;
+}
+.skills-grid .skill-card:focus-within,
+.skills-grid .skill-card:hover {
+  border-color: var(--burgundy);
+}
