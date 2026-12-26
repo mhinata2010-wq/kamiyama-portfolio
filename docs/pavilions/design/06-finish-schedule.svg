@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240mm" height="180mm" viewBox="0 0 960 720">
+  <style>svg{background:white;font:12px sans-serif}path,rect{stroke:#162a38;fill:none;stroke-width:1.6}.axis{stroke:#899ca7;stroke-dasharray:6 4;stroke-width:.8}.glass{stroke:#206c84;fill:#deeff4}.door{stroke:#ab4b30;stroke-dasharray:4 2}.dim{stroke-width:1}</style>
+  <text x="45" y="48" font-size="24">DESIGN    /    FINISH SCHEDULE</text><path d="M45 68L915 68" class=""/><text x="100" y="160" font-size="17">鉄骨 150 × 150</text><text x="100" y="215" font-size="17">コンクリート・アルミサッシ</text><text x="100" y="270" font-size="17">金属曲面屋根・軒出800</text><text x="100" y="325" font-size="17">白色展示壁</text>
+  <path d="M45 659L915 659" class=""/><text x="45" y="690" font-size="12">BUILDING MY WORLD.     /     NTS     /     mm     /     GL ±0</text></svg>
