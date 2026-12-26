@@ -126,9 +126,11 @@ export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
   }
   case 'lasting-experiences':{
    const y=podium(1.68,.48,.82);
-   const urls=['tokyo.webp','bicycle.webp','surveying.webp','nature.webp','railway-crossing.webp'];
-   const frames=[[-.52,y+.71,-.19,.43,.63,-.14],[0,y+.91,-.26,.48,.72,0],[.52,y+.71,-.19,.43,.63,.14],[-.31,y+.24,.21,.35,.43,-.12],[.31,y+.24,.21,.35,.43,.12]];
-   frames.forEach(([x,Y,z,w,h,r],i)=>{const f=imageFrame('/images/'+urls[i],w,h,x,Y,z);f.rotation.y=r;box(.055,Math.max(.09,Y-y-h/2),.075,x,y+Math.max(.09,Y-y-h/2)/2,z,'#54483F')});
+   imageFrame('/images/shihotei-seal.png',.25,.25,-.48,y+.23,.15);
+   const brand=imageFrame('/images/shihotei-brand-board.png',.57,.40,-.46,y+.72,-.20);brand.rotation.y=-.12;
+   const truck=imageFrame('/images/shihotei-truck-board.png',.57,.40,.45,y+.72,-.20);truck.rotation.y=.12;
+   imageFrame('/images/tokyo.webp',.39,.51,0,y+.72,-.30);
+   for(const x of [-.46,0,.45])box(.048,.55,.07,x,y+.275,x===0?-.30:-.20,'#54483F');
    break;
   }
   case 'bamboo-bookmark':{
@@ -139,7 +141,8 @@ export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
    box(.90,.032,.61,0,-.061,0,'#566C53',book);
    for(let i=0;i<3;i++){const strip=box(.09,.025,.47,.26+i*.12,y+.04,.09,['#B8A36C','#A2A96E','#C5B27C'][i]);strip.rotation.y=-.23}
    for(let i=0;i<3;i++){cyl(.047,.051,.60,-.53+i*.10,y+.32,-.22,'#8A9B58');for(let n=0;n<3;n++)cyl(.053,.053,.02,-.53+i*.10,y+.10+n*.18,-.22,'#647643')}
-   imageFrame('/images/work01.jpg',.44,.48,.47,y+.40,-.25).rotation.y=-.12;
+   imageFrame('/images/work01.jpg',.38,.42,.39,y+.40,-.25).rotation.y=-.12;
+   imageFrame('/images/work02.jpg',.32,.38,.72,y+.43,-.22).rotation.y=-.18;
    break;
   }
   case 'bamboo-lampshade':{
@@ -181,6 +184,14 @@ export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
  // Add an authentic rear-wall sign as a depth-tested mesh, never as a DOM mask.
  const label=wallLabel(T,meta,b.baseColor,layout);textures.push(label);
  const board=new T.Group();board.position.set(layout.labelX,layout.labelY,g.back+.035);root.add(board);
+ // Mount the label in front of the courtyard posts, preserving its
+ // projected dimensions from the interior camera.
+ if(b.buildingType==='bamboo-pavilion'){
+  const eye=g.tunnel-.12,front=b.depth*.15+.055;
+  const ratio=(eye-front)/(eye-board.position.z);
+  board.scale.setScalar(ratio);
+  board.position.set(layout.labelX*ratio,g.centerY+(layout.labelY-g.centerY)*ratio,front);
+ }
  box(layout.labelW+.025,layout.labelH+.025,.044,0,0,0,'#AB856C',board);
  surface(layout.labelW,layout.labelH,0,0,.024,label,board);
  // Soft graphically rendered contact shadow on the floor.

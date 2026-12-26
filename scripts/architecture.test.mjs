@@ -19,12 +19,13 @@ import {assemble} from '../js/architecture-structure.mjs';
 
 for(const b of coloredBuildings)test(b.id+' has a bounded staged structure and clear public portal',()=>{
  const group=new T.Group(),build=assemble(T,b,group);
- assert.ok(group.children.length<=5);
+ const pavilion=['bamboo-pavilion','design-gallery'].includes(b.buildingType);
+ assert.ok(group.children.length<=(pavilion?21:5));
  assert.ok(group.userData.sign.every(Number.isFinite));
  const heights=new Map();
  for(const p of [0,.1,.35,.7,1]){
   build(p);
-  for(const m of group.children){
+  for(const m of group.children.filter(m=>m.material.clippingPlanes?.length)){
    const cut=m.material.clippingPlanes[0].constant;
    assert.ok(cut>=(heights.get(m)??-Infinity));
    heights.set(m,cut);
@@ -43,5 +44,33 @@ for(const b of coloredBuildings)test(b.id+' has a bounded staged structure and c
   const eye=new T.Vector3(g.window.x+u*g.window.w,v*g.window.h,g.front+1);
   const ray=new T.Raycaster(eye,new T.Vector3(0,0,-1),0,1.6);
   assert.equal(ray.intersectObject(group).length,0);
+ }
+});
+
+import {pavilionSpecs} from '../js/pavilion-specs.mjs';
+for(const [name,s] of Object.entries(pavilionSpecs))test(name+' glazing schedule and physical plan',()=>{
+ const b=coloredBuildings.find(b=>b.title===name),group=new T.Group();
+ assemble(T,b,group)(1);
+ const panes=group.children.filter(m=>m.material?.isMeshPhysicalMaterial);
+ assert.equal(panes.length,15);
+ assert.equal(s.windows.length,15);
+ for(const w of s.windows){
+  const pane=panes.find(m=>m.name===w.id);
+  assert.ok(pane?.material.envMap,w.id);
+  const size=pane.geometry.parameters;
+  const side=['east','west'].includes(w.face);
+  assert.ok(Math.abs((side?size.depth:size.width)-w.width*(side?b.depth/s.depth:b.width/s.width))<1e-6,w.id);
+  assert.ok(Math.abs(w.face==='courtyard'?size.depth-w.height*b.depth/s.depth:size.height-w.height*b.height/s.ridge)<1e-6,w.id);
+ }
+ assert.equal(s.rooms[0][3]*s.rooms[0][4],name==='BAMBOO'?36:56);
+ assert.equal(s.width*s.depth,name==='BAMBOO'?120:168);
+ assert.equal(s.eave,name==='BAMBOO'?3.8:4.2);
+ assert.equal(s.ridge,name==='BAMBOO'?5.2:6);
+ if(name==='BAMBOO'){
+  assert.deepEqual([s.courtyard.width,s.courtyard.depth],[3,3]);
+  assert.ok(group.children.find(m=>m.name==='bamboo-slats').count>150);
+  const ray=new T.Raycaster(new T.Vector3(0,b.height+.7,0),new T.Vector3(0,-1,0),0,1.1);
+  group.updateMatrixWorld(true);
+  assert.equal(ray.intersectObject(group).length,0,'courtyard remains open to sky');
  }
 });

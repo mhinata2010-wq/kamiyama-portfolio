@@ -66,7 +66,7 @@ try {
  await page.waitForSelector('[data-state="Idle"]');
  assert.equal(await page.locator('.architecture-room').isVisible(),false);
  const stageRect=await page.locator('.architecture-stage').boundingBox();
- await page.mouse.click(stageRect.x+stageRect.width*.5,stageRect.y+stageRect.height*.78);
+ await page.mouse.click(stageRect.x+stageRect.width*.25,stageRect.y+stageRect.height*.65);
  await page.waitForSelector('[data-state="Room"]',{timeout:12000});
  await page.getByRole('button',{name:'展示室を閉じて建築群に戻る'}).click();
  await page.waitForSelector('[data-state="Idle"]',{timeout:10000});

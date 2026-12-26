@@ -1,8 +1,9 @@
+import {assemblePavilion} from './architecture-pavilions.mjs';
 import {palette as P,galleryLayout} from './architecture-data.mjs';
 
 // Bake the local axes and diffuse light once. Each trade owns one indexed
 // geometry and one cut plane, independent of the number of members.
-function workshop(T,group){
+export function workshop(T,group){
  const batches=new Map(), cube=new T.BoxGeometry(), up=new T.Vector3(0,1,0);
  const sun=new T.Vector3(-.45,.86,.45).normalize();
  function part(stage,geometry,color,matrix){
@@ -54,6 +55,7 @@ function workshop(T,group){
 
 export function assemble(T,b,group){
  if(!b.detailUrl)return site(T,b,group);
+ if(['bamboo-pavilion','design-gallery'].includes(b.buildingType))return assemblePavilion(T,b,group);
  const {box,beam,part,finish}=workshop(T,group);
  const {width:w,height:h,depth:d,frontColor:paint,topColor:cap,sideColor:shade,projectId:id}=b;
  const x=w/2,z=d/2,steel=P.DeepPlum,glass=P.DeepBlue;

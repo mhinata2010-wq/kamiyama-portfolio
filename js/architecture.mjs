@@ -27,6 +27,7 @@ async function initialize(){
  const key=new T.DirectionalLight(0xfff7df,2.0);key.position.set(-4,8,6);scene.add(key);
  const fill=new T.DirectionalLight(0xc6e4ef,.45);fill.position.set(4,3,-2);scene.add(fill);
  const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>720,powerPreference:'low-power'});
+ renderer.transmissionResolutionScale=.25;
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<=720?1:1.75));renderer.localClippingEnabled=true;renderer.outputColorSpace=T.SRGBColorSpace;
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,130),perspectiveCamera=new T.PerspectiveCamera(50,1,.01,130);
  let projectionBlend=0;
@@ -48,7 +49,7 @@ async function initialize(){
   drawSign();
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   document.fonts?.load('700 76px azo-mono',b.title).then(()=>{if(!texture.source)return;drawSign();texture.needsUpdate=true;draw()}).catch(()=>{});
-  const sign=solid(new T.PlaneGeometry(Math.min(2.2,b.width*.68),.29),0xffffff,plane,group,...group.userData.sign);sign.material.map=texture;sign.material.toneMapped=false;
+  const sign=solid(new T.PlaneGeometry(group.userData.leaves||group.userData.courtyard?1.04:Math.min(2.2,b.width*.68),group.userData.leaves||group.userData.courtyard?.17:.29),0xffffff,plane,group,...group.userData.sign);sign.material.map=texture;sign.material.toneMapped=false;
   return texture;
  }
  function createInfrastructure(data,mobile){
@@ -80,13 +81,15 @@ async function initialize(){
   const treePositions=mobile?[-14,-10,-6,-2,2,6,10].flatMap((z,i)=>[[-3.5,z],[3.5,z+(i%2?.7:0)]]):[[-7,4.8],[-6,-2.2],[-2.84,5.6],[2.44,5.5],[7,2.1],[6.7,-2.3],[-6.9,-5],[-.4,-5.2],[8.3,-5.1]];
   for(const [x,z] of treePositions){const trunk=add(new T.CylinderGeometry(.08,.1,.46,8),'#785747',x,.23,z,'tree');const crown=add(new T.ConeGeometry(.31,.78,12),'#6C814D',x,.77,z,'tree');trunk.userData.axis='y';crown.userData.axis='y'}
   scene.add(group);
-  return {group,setProgress(p){group.visible=p>.001;for(const m of animated){const q=Math.max(.001,p);if(m.userData.axis==='x')m.scale.x=q;else if(m.userData.axis==='z')m.scale.z=q;else if(m.userData.axis==='radial')m.scale.set(q,q,q);else m.scale.y=q}},dispose(){group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(group)}};
+  return {group,setProgress(p){group.visible=p>.001;for(const m of animated){const q=Math.max(.001,p);if(m.userData.axis==='x')m.scale.x=q;else if(m.userData.axis==='z')m.scale.z=q;else if(m.userData.axis==='radial')m.scale.set(q,q,q);else m.scale.y=q}},dispose(){group.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.dispose()}});scene.remove(group)}};
  }
  function create(b,bottom){
   const group=new T.Group();group.position.set(b.position[0],0,b.position[2]);group.userData.id=b.id;
   const textures=[];
   const plane=new T.Plane(new T.Vector3(0,-1,0),bottom);
   const build=assemble(T,b,group);
+  const pane=group.children.find(m=>m.material?.isMeshPhysicalMaterial);
+  if(pane)group.userData.glazing=pane.material;
   if(!b.detailUrl){
    textures.push(citySign(b,group,plane));
    group.userData.nonInteractive=true;
@@ -121,7 +124,9 @@ async function initialize(){
   lining.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   const finish=material(0xffffff,plane);
   finish.vertexColors=true;
-  group.add(new T.Mesh(lining,finish));
+  if(['BAMBOO','DESIGN'].includes(b.title)){
+   lining.dispose();finish.dispose();
+  }else group.add(new T.Mesh(lining,finish));
   const el=exhibitFor(b.id),meta={title:el.querySelector('h2').textContent,category:el.querySelector('.eyebrow').textContent,summary:el.querySelector('[data-room-summary]').textContent,role:el.querySelector('dd')?.textContent,tech:el.querySelectorAll('dd')[1]?.textContent};
   const makeExhibit=()=>createGalleryExhibit(T,b,gallery,plane,meta,stageWidth/stageHeight,()=>draw());
   let exhibit;
@@ -130,12 +135,19 @@ async function initialize(){
    const ensure=()=>{if(!real&&!disposed){real=makeExhibit();holder.add(real.group)}return real};
    exhibit={group:holder,activate(){ensure()?.activate()},get kind(){return real?.kind||b.buildingType},get objectMeshes(){return real?.objectMeshes||0},get loaded(){return real?.loaded||0},get expectedImages(){return real?.expectedImages||0},get objects(){return ensure()?.objects},dispose(){disposed=true;real?.dispose()}};
   }else exhibit=makeExhibit();
+
   group.add(exhibit.group);
   textures.push(citySign(b,group,plane));
+  if(b.buildingType==='design-gallery'){
+   const logo=new T.TextureLoader().load('/images/shihotei-logo.png',()=>draw());
+   logo.colorSpace=T.SRGBColorSpace;textures.push(logo);
+   const board=solid(new T.PlaneGeometry(.38,.35),0xffffff,plane,group,-b.width*.37,b.height*.47,b.depth/2+.05);
+   board.material.map=logo;board.material.toneMapped=false;
+  }
   scene.add(group);
   return {b,group,plane,build,gallery,exhibit,textures};
  }
- function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
+ function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
  function construct(m,p){
   m.group.visible=p>0;
   m.build(p);
@@ -171,7 +183,24 @@ async function initialize(){
   return {position:pos,target:look,zoom:innerWidth>720?.85:1}
  }
  function ease(t){return t*t*(3-2*t)}
- function draw(){if(!destroyed&&visible&&!document.hidden){renderer.render(scene,camera);updateRoomState()}}
+ function draw(){if(!destroyed&&visible&&!document.hidden){for(const model of models.values()){
+   const glazing=model.group.userData.glazing;
+   if(glazing){
+    const near=camera.position.distanceTo(windowCenter(model))<3;
+    if(near!==glazing.userData.near){
+     glazing.userData.near=near;
+     glazing.transmission=near?.92:0;
+     glazing.opacity=near?.92:.36;
+     glazing.needsUpdate=true;
+    }
+   }
+   const leaves=model.group.userData.leaves;
+   if(!leaves)continue;
+   const distance=camera.position.distanceTo(windowCenter(model));
+   const open=T.MathUtils.smoothstep(2-distance,0,1.6);
+   for(const {m,home,shift} of leaves)m.position.x=home+open*shift;
+  }
+  renderer.render(scene,camera);updateRoomState()}}
  function request(){if(!raf&&visible&&!document.hidden&&!destroyed)raf=requestAnimationFrame(tick)}
  function phase(name){hero.dataset.introPhase=name}
  function complete(){
