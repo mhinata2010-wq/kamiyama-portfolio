@@ -8,7 +8,7 @@ export const exhibitKinds=Object.freeze({
 export function exhibitLayout(b,g,aspect){
  const w=g.right-g.left,h=g.ceiling-g.floor,d=g.tunnel-g.back,mobile=aspect<1.05;
  const viewH=mobile?h*1.36:Math.max(b.width*1.13/aspect,h*1.27),viewW=viewH*aspect;
- const labelW=mobile?Math.min(w*.77,viewW*.88):w*.44,labelH=mobile?h*.39:h*.52;
+ const labelW=mobile?Math.min(w*.77,viewW*.88):Math.min(w*.44,h*1.54),labelH=mobile?h*.39:h*.72;
  return {mobile,labelW,labelH,labelX:mobile?0:w*.245,labelY:g.floor+h*(mobile?.73:.61),
   maxW:mobile?Math.min(w*.52,viewW*.65):w*.49,maxH:h*(mobile?.48:.73),maxD:d*.39,
   objectX:mobile?0:-w*.24,objectZ:g.back+d*.29,floor:g.floor,back:g.back};
@@ -37,7 +37,7 @@ function wallLabel(T,meta,accent,layout){
   // Size the complete, real text block against the actual sign surface. Reduce
   // type only when necessary before painting; no footer or overlapping labels.
   let textItems=[],height=0;
-  for(let factor=1;factor>=.64;factor-=.04){
+  for(let factor=1;factor>=.46;factor-=.04){
    const item=(value,size,weight,color,gap)=>{
     const font=Math.round(size*factor),style=weight+' '+font+'px sans-serif';
     ctx.font=style;const lines=fitLines(ctx,value,maxW,30);
@@ -184,14 +184,6 @@ export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
  // Add an authentic rear-wall sign as a depth-tested mesh, never as a DOM mask.
  const label=wallLabel(T,meta,b.baseColor,layout);textures.push(label);
  const board=new T.Group();board.position.set(layout.labelX,layout.labelY,g.back+.035);root.add(board);
- // Mount the label in front of the courtyard posts, preserving its
- // projected dimensions from the interior camera.
- if(b.buildingType==='bamboo-pavilion'){
-  const eye=g.tunnel-.12,front=b.depth*.15+.055;
-  const ratio=(eye-front)/(eye-board.position.z);
-  board.scale.setScalar(ratio);
-  board.position.set(layout.labelX*ratio,g.centerY+(layout.labelY-g.centerY)*ratio,front);
- }
  box(layout.labelW+.025,layout.labelH+.025,.044,0,0,0,'#AB856C',board);
  surface(layout.labelW,layout.labelH,0,0,.024,label,board);
  // Soft graphically rendered contact shadow on the floor.

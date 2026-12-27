@@ -1,4 +1,4 @@
-import {assemble} from './architecture-structure.mjs';
+import {assemble,landscape} from './campus-model.mjs';
 // Procedural architectural scene. Static links and generated illustration remain usable if loading fails.
 import {coloredBuildings,constructionOrder,frame,palette,galleryLayout,layoutBuildings} from './architecture-data.mjs';
 import {createGalleryExhibit} from './architecture-exhibits.mjs';
@@ -32,6 +32,14 @@ async function initialize(){
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,130),perspectiveCamera=new T.PerspectiveCamera(50,1,.01,130);
  let projectionBlend=0;
  const target=new T.Vector3(),ray=new T.Raycaster(),pointer=new T.Vector2();
+ // Cache the sun pass once the campus has finished assembling.
+ renderer.shadowMap.enabled=innerWidth>720;
+ renderer.shadowMap.type=T.BasicShadowMap;
+ key.castShadow=true;key.position.set(-9,15,7);
+ Object.assign(key.shadow.camera,{left:-16,right:16,bottom:-16,top:16,near:.1,far:46});
+ key.shadow.camera.updateProjectionMatrix();
+ key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.016;key.shadow.bias=-.00025;
+ renderer.shadowMap.autoUpdate=false;
  const models=new Map(),ordered=constructionOrder(coloredBuildings);
  let viewFrame,raf=0,last=0,elapsed=0,visible=true,selected=null,hovered=null,transition=null,destroyed=false,previousFocus=null;
  let state='Initializing',currentRoom=null,tourId=null,scrollFrame=0,manual=false,panelId=null,panelInteractive=false;
@@ -49,47 +57,15 @@ async function initialize(){
   drawSign();
   const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
   document.fonts?.load('700 76px azo-mono',b.title).then(()=>{if(!texture.source)return;drawSign();texture.needsUpdate=true;draw()}).catch(()=>{});
-  const sign=solid(new T.PlaneGeometry(group.userData.leaves||group.userData.courtyard?1.04:Math.min(2.2,b.width*.68),group.userData.leaves||group.userData.courtyard?.17:.29),0xffffff,plane,group,...group.userData.sign);sign.material.map=texture;sign.material.toneMapped=false;
+  const sign=solid(new T.PlaneGeometry(1.05,.19),0xffffff,plane,group,...group.userData.sign);sign.material.map=texture;sign.material.toneMapped=false;
   return texture;
- }
- function createInfrastructure(data,mobile){
-  const group=new T.Group(),animated=[];group.name='city-infrastructure';
-  const add=(geo,color,x,y,z,kind,axis='y')=>{const m=new T.Mesh(geo,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);m.userData={kind,axis};group.add(m);if(kind)animated.push(m);return m};
-  const groundW=mobile?9.2:18.2,groundD=mobile?34:14.2,groundZ=mobile?-2:0;
-  add(new T.BoxGeometry(groundW,.18,groundD),palette.Sand,0,-.11,groundZ,'ground');
-  // Keep circulation at or below the floor datum. Routes pass between
-  // footprints; the entrance landing bridges the remaining setback.
-  const path=(w,d,x,z,color=palette.DeepBlue)=>add(new T.BoxGeometry(w,.035,d),color,x,.002,z,'road',w>d?'x':'z');
-  if(mobile){
-   path(.44,32,3.92,-2);
-   for(const b of data){
-    const start=b.position[0]+b.entrancePosition[0];
-    path(3.92-start+.22,.32,(3.92+start)/2,b.position[2]+b.depth/2+.34,palette.Rose);
-   }
-  }else{
-   path(.61,12.9,-2.32,.08);
-   path(15,.54,0,2.22);
-   path(15,.36,0,-1.95);
-   path(12.4,.42,0,6.46);
-   for(const b of data.filter(b=>b.detailUrl)){
-    const end=b.position[2]>3?6.46:b.position[2]<-3?-1.95:2.22;
-    const start=b.position[2]+b.depth/2;
-    path(.62,end-start,b.position[0]+b.entrancePosition[0],(start+end)/2,palette.Rose);
-   }
-  }
-  add(new T.CylinderGeometry(mobile?.43:.68,mobile?.43:.68,.045,32),palette.Coral,mobile?3.92:-2.32,.006,mobile?1.8:2.22,'plaza','radial');
-  const treePositions=mobile?[-14,-10,-6,-2,2,6,10].flatMap((z,i)=>[[-3.5,z],[3.5,z+(i%2?.7:0)]]):[[-7,4.8],[-6,-2.2],[-2.84,5.6],[2.44,5.5],[7,2.1],[6.7,-2.3],[-6.9,-5],[-.4,-5.2],[8.3,-5.1]];
-  for(const [x,z] of treePositions){const trunk=add(new T.CylinderGeometry(.08,.1,.46,8),'#785747',x,.23,z,'tree');const crown=add(new T.ConeGeometry(.31,.78,12),'#6C814D',x,.77,z,'tree');trunk.userData.axis='y';crown.userData.axis='y'}
-  scene.add(group);
-  return {group,setProgress(p){group.visible=p>.001;for(const m of animated){const q=Math.max(.001,p);if(m.userData.axis==='x')m.scale.x=q;else if(m.userData.axis==='z')m.scale.z=q;else if(m.userData.axis==='radial')m.scale.set(q,q,q);else m.scale.y=q}},dispose(){group.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.dispose()}});scene.remove(group)}};
  }
  function create(b,bottom){
   const group=new T.Group();group.position.set(b.position[0],0,b.position[2]);group.userData.id=b.id;
   const textures=[];
   const plane=new T.Plane(new T.Vector3(0,-1,0),bottom);
-  const build=assemble(T,b,group);
-  const pane=group.children.find(m=>m.material?.isMeshPhysicalMaterial);
-  if(pane)group.userData.glazing=pane.material;
+  const build=assemble(T,b,group,()=>draw());
+
   if(!b.detailUrl){
    textures.push(citySign(b,group,plane));
    group.userData.nonInteractive=true;
@@ -97,57 +73,18 @@ async function initialize(){
    return {b,group,build,plane,textures,nonInteractive:true};
   }
   const gallery=galleryLayout(b);
-  // The gallery is part of this mesh group, not a new scene. The selected window
-  // has no dark rear cap: its four jambs lead into a real recessed chamber.
-  const {left:l,right:r,floor:f,ceiling:c,back:k,tunnel:d}=gallery;
-  const positions=[],colors=[];
-  function wall(points,color){
-   const rgb=new T.Color(color);
-   for(const i of [0,1,2,0,2,3]){
-    positions.push(...points[i]);
-    colors.push(rgb.r,rgb.g,rgb.b);
-   }
-  }
-  wall([[l,f,k],[r,f,k],[r,c,k],[l,c,k]],'#E9C9AD');
-  wall([[l,f,d],[l,f,k],[l,c,k],[l,c,d]],b.sideColor);
-  wall([[r,f,k],[r,f,d],[r,c,d],[r,c,k]],b.frontColor);
-  wall([[l,f,d],[r,f,d],[r,f,k],[l,f,k]],'#A97768');
-  // Gallery floor joints physically recede toward the far wall.
-  for(let q=1;q<4;q++){const zz=k+(d-k)*q/4;wall([[l,f+.006,zz],[r,f+.006,zz],[r,f+.006,zz+.012],[l,f+.006,zz+.012]],'#8E665A')}
-  for(let q=1;q<4;q++){const xx=l+(r-l)*q/4;wall([[xx,f+.007,k],[xx+.012,f+.007,k],[xx+.012,f+.007,d],[xx,f+.007,d]],'#8E665A')}
-  wall([[l,c,k],[r,c,k],[r,c,d],[l,c,d]],'#D9BDA3');
-  // A shallow skirting board and ceiling light give the chamber a readable depth.
-  wall([[l,f+.015,k+.012],[r,f+.015,k+.012],[r,f+.11,k+.012],[l,f+.11,k+.012]],b.sideColor);
-  wall([[l+.20,c-.012,k+.28],[r-.20,c-.012,k+.28],[r-.20,c-.012,k+.43],[l+.20,c-.012,k+.43]],'#FFF1DC');
-  const lining=new T.BufferGeometry();
-  lining.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  lining.setAttribute('color',new T.Float32BufferAttribute(colors,3));
-  const finish=material(0xffffff,plane);
-  finish.vertexColors=true;
-  if(['BAMBOO','DESIGN'].includes(b.title)){
-   lining.dispose();finish.dispose();
-  }else group.add(new T.Mesh(lining,finish));
   const el=exhibitFor(b.id),meta={title:el.querySelector('h2').textContent,category:el.querySelector('.eyebrow').textContent,summary:el.querySelector('[data-room-summary]').textContent,role:el.querySelector('dd')?.textContent,tech:el.querySelectorAll('dd')[1]?.textContent};
   const makeExhibit=()=>createGalleryExhibit(T,b,gallery,plane,meta,stageWidth/stageHeight,()=>draw());
-  let exhibit;
-  if(mobileLayout){
+
    const holder=new T.Group();let real=null,disposed=false;
    const ensure=()=>{if(!real&&!disposed){real=makeExhibit();holder.add(real.group)}return real};
-   exhibit={group:holder,activate(){ensure()?.activate()},get kind(){return real?.kind||b.buildingType},get objectMeshes(){return real?.objectMeshes||0},get loaded(){return real?.loaded||0},get expectedImages(){return real?.expectedImages||0},get objects(){return ensure()?.objects},dispose(){disposed=true;real?.dispose()}};
-  }else exhibit=makeExhibit();
-
+   const exhibit={group:holder,activate(){ensure()?.activate()},get kind(){return real?.kind||b.buildingType},get objectMeshes(){return real?.objectMeshes||0},get loaded(){return real?.loaded||0},get expectedImages(){return real?.expectedImages||0},get objects(){return ensure()?.objects},dispose(){disposed=true;real?.dispose()}};
   group.add(exhibit.group);
   textures.push(citySign(b,group,plane));
-  if(b.buildingType==='design-gallery'){
-   const logo=new T.TextureLoader().load('/images/shihotei-logo.png',()=>draw());
-   logo.colorSpace=T.SRGBColorSpace;textures.push(logo);
-   const board=solid(new T.PlaneGeometry(.38,.35),0xffffff,plane,group,-b.width*.37,b.height*.47,b.depth/2+.05);
-   board.material.map=logo;board.material.toneMapped=false;
-  }
   scene.add(group);
   return {b,group,plane,build,gallery,exhibit,textures};
  }
- function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
+ function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){if(o.userData.art)o.material.map?.dispose();if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
  function construct(m,p){
   m.group.visible=p>0;
   m.build(p);
@@ -177,33 +114,25 @@ async function initialize(){
   const pos=new T.Vector3(...viewFrame.position),look=new T.Vector3(...viewFrame.target);
   if(journey.classList.contains('journey-enabled')){
    // Reserve the top of the full viewport for the closing title; keep the buildings rooted below frame.
-   const shift=viewFrame.height*(innerWidth<=720?.22:.16);
+   const shift=viewFrame.height*(innerWidth<=720?.04:-.033);
    pos.y+=shift;look.y+=shift;
   }
-  return {position:pos,target:look,zoom:innerWidth>720?.85:1}
+  return {position:pos,target:look,zoom:innerWidth<=720?.715:.78,perspective:1}
  }
  function ease(t){return t*t*(3-2*t)}
  function draw(){if(!destroyed&&visible&&!document.hidden){for(const model of models.values()){
-   const glazing=model.group.userData.glazing;
-   if(glazing){
-    const near=camera.position.distanceTo(windowCenter(model))<3;
-    if(near!==glazing.userData.near){
-     glazing.userData.near=near;
-     glazing.transmission=near?.92:0;
-     glazing.opacity=near?.92:.36;
-     glazing.needsUpdate=true;
-    }
-   }
    const leaves=model.group.userData.leaves;
    if(!leaves)continue;
    const distance=camera.position.distanceTo(windowCenter(model));
    const open=T.MathUtils.smoothstep(2-distance,0,1.6);
    for(const {m,home,shift} of leaves)m.position.x=home+open*shift;
   }
+  // Never run the full shadow pass per frame during a camera move.
   renderer.render(scene,camera);updateRoomState()}}
  function request(){if(!raf&&visible&&!document.hidden&&!destroyed)raf=requestAnimationFrame(tick)}
  function phase(name){hero.dataset.introPhase=name}
  function complete(){
+  renderer.shadowMap.needsUpdate=true;
   ordered.forEach(b=>{const model=models.get(b.id);if(model)construct(model,1)});infrastructure?.setProgress(1);phase('portfolio');root.classList.add('architecture-ready');
   root.classList.remove('architecture-loading');
   setState('Idle');skip.hidden=true;message('都市が完成しました。建物を選択して作品をご覧いただけます。');draw();
@@ -232,7 +161,7 @@ async function initialize(){
   camera.left=-next.width/2;camera.right=next.width/2;camera.top=next.height/2;camera.bottom=-next.height/2;
   const changedLayout=!currentLayout||nextMobile!==mobileLayout,rebuild=!viewFrame||changedLayout||Math.abs(next.width/next.height-viewFrame.width/viewFrame.height)>.08;
   viewFrame=next;
-  if(rebuild){for(const m of models.values())cleanupModel(m);models.clear();infrastructure?.dispose();currentLayout=layout;mobileLayout=nextMobile;infrastructure=createInfrastructure(layout,nextMobile);for(const b of constructionOrder(layout)){const m=create(b,next.bottom);models.set(b.id,m);construct(m,state==='Constructing'?0:1)}infrastructure.setProgress(state==='Constructing'?Math.max(0,Math.min(1,(elapsed-1240)/560)):1)}
+  if(rebuild){renderer.shadowMap.needsUpdate=true;for(const m of models.values())cleanupModel(m);models.clear();infrastructure?.dispose();currentLayout=layout;mobileLayout=nextMobile;infrastructure=landscape(T,scene);for(const b of constructionOrder(layout)){const m=create(b,next.bottom);models.set(b.id,m);construct(m,state==='Constructing'?0:1)}infrastructure.setProgress(state==='Constructing'?Math.max(0,Math.min(1,(elapsed-1240)/560)):1)}
   if(['Idle','Hovering','Initializing','Constructing'].includes(state))apply(overview());
   else if(state==='Tour')syncScroll();
   else if(state==='Room'&&currentRoom){const m=models.get(currentRoom);m.exhibit.activate();apply(interiorPose(m))}
@@ -243,7 +172,8 @@ async function initialize(){
  function find(e){
   if(!['Idle','Hovering'].includes(state))return null;
   const r=canvas.getBoundingClientRect();pointer.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
-  ray.setFromCamera(pointer,camera);
+  const near=new T.Vector3(pointer.x,pointer.y,-1).unproject(camera);
+  ray.set(near,new T.Vector3(pointer.x,pointer.y,1).unproject(camera).sub(near).normalize());
   const hits=ray.intersectObjects([...models.values()].map(m=>m.group),true);
   if(!hits.length)return null;
   let o=hits[0].object;while(o&&!o.userData.id)o=o.parent;const id=o?.userData.id||null;return id&&!models.get(id)?.nonInteractive?id:null;
@@ -253,7 +183,7 @@ async function initialize(){
  function showHover(id){
   if(!id){clearHover();return}
   if(id===hovered)return;hovered=id;setState('Hovering');canvas.style.cursor='pointer';
-  const el=exhibitFor(id);tooltip.querySelector('strong').textContent=el.querySelector('h2').textContent;
+  const el=exhibitFor(id);tooltip.querySelector('strong').textContent=models.get(id).b.title;
   tooltip.querySelector('small').textContent=el.querySelector('.eyebrow').textContent;tooltip.hidden=false;
  }
  function windowCenter(m){const b=m.b,g=m.gallery;return new T.Vector3(b.position[0]+g.window.x,g.window.y,b.position[2]+g.front)}
@@ -409,7 +339,7 @@ async function initialize(){
  room.querySelector('.room-close').addEventListener('click',()=>closeRoom());
  // Semantic links remain ordinary direct links with no JS. In the enhanced view they also support keyboard entry.
  document.querySelectorAll('[data-building-link]').forEach(a=>a.addEventListener('click',e=>{
-  if(mobile.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0||!['Idle','Hovering','Constructing','Tour'].includes(state))return;
+  if(!models.has(a.dataset.buildingLink)||mobile.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0||!['Idle','Hovering','Constructing','Tour'].includes(state))return;
   e.preventDefault();if(state==='Constructing')complete();if(state==='Tour'){hideTour();hero.classList.remove('tour-active');setState('Idle')}if(journey.classList.contains('journey-enabled'))window.scrollTo({top:scrollY+journey.getBoundingClientRect().top,behavior:'instant'});else stage.scrollIntoView({block:'nearest',behavior:'instant'});select(a.dataset.buildingLink);
  }));
  room.addEventListener('keydown',e=>{

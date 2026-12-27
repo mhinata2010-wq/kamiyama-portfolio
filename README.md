@@ -1,4 +1,6 @@
 # Hinata Miyaji — Architectural Portfolio
+[Portfolio City — current plans, schedules and model notes](docs/campus/README.md)
+
 Static, search-friendly portfolio with procedural Three.js architecture, project exhibition rooms and separate case study pages.
 
 ## Develop

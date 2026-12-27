@@ -1,23 +1,12 @@
-import {coloredBuildings,frame,project,constructionOrder,openings,palette} from '../js/architecture-data.mjs';
+import {directWorks,coloredBuildings} from '../js/architecture-data.mjs';
 import {projects} from './content.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const info=b=>projects.find(p=>p.slug===b.projectId)||({slug:b.projectId,title:b.projectId==='skills'?'Skills / Capabilities':'About / Philosophy',category:b.projectId==='skills'?'専門領域':'制作思想',summary:b.projectId==='skills'?'制作実績に基づく専門領域と対応可能な業務。':'見えにくい価値を、人に届く形へ。',role:b.projectId==='skills'?'対応できること':'制作に対する考え方'});
 export function fallback(){
- const f=frame(1.44), W=1008,H=700;
- const pt=xyz=>{const [x,y]=project(xyz);return `${((x-f.cx)/f.width+.5)*W},${(.5-(y-f.cy)/f.height)*H}`};
- const poly=(pts,color)=>`<polygon points="${pts.map(pt).join(' ')}" fill="${color}"/>`;
- const ground=poly([[-9.2,0,-7.1],[9.2,0,-7.1],[9.2,0,7.1],[-9.2,0,7.1]],palette.Sand);
- const roads=poly([[-.65,.02,-6.5],[.65,.02,-6.5],[.65,.02,6.5],[-.65,.02,6.5]],palette.DeepBlue)+poly([[-8.3,.025,1.3],[8.3,.025,1.3],[8.3,.025,2.4],[-8.3,.025,2.4]],palette.DeepBlue);
- const art=constructionOrder(coloredBuildings).reverse().map(b=>{
-  const x=b.position[0],z=b.position[2],a=x-b.width/2,d=x+b.width/2,c=z-b.depth/2,e=z+b.depth/2,y=b.height,base=f.bottom;
-  return poly([[d,base,c],[d,base,e],[d,y,e],[d,y,c]],b.sideColor)+poly([[a,base,e],[d,base,e],[d,y,e],[a,y,e]],b.frontColor)+poly([[a,y,c],[d,y,c],[d,y,e],[a,y,e]],b.topColor)+openings(b).map(o=>{const lo=x+o.x-o.w/2,hi=x+o.x+o.w/2,by=o.y-o.h/2,ty=o.y+o.h/2;
-   return poly([[lo,by,e+.01],[hi,by,e+.01],[hi,ty,e+.01],[lo,ty,e+.01]],o.kind==='window'?b.windowColor:b.entranceColor)+poly([[hi-.09,by,e+.02],[hi,by,e+.02],[hi,ty,e+.02],[hi-.09,ty-.09,e+.02]],b.shadowColor);
-  }).join('');
- }).join('');
- return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax meet" role="presentation" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="${palette.Teal}"/>${ground}${roads}${art}</svg>`;
+ return '<img src="/images/campus-overview.png" alt="中央広場を囲む5棟と工事区画の俯瞰図" width="1440" height="900">';
 }
 export function architecture({cover}){
- const links=coloredBuildings.filter(b=>b.detailUrl).map(b=>{const p=info(b);return `<li><a href="${b.detailUrl}" data-building-link="${b.id}"><span class="building-swatch" style="--building-color:${b.baseColor}" aria-hidden="true"></span><span>${esc(p.title)}</span><span aria-hidden="true">↗</span></a></li>`}).join('');
+ const links=[...coloredBuildings,...directWorks].filter(b=>b.detailUrl).map(b=>{const p=info(b);return `<li><a href="${b.detailUrl}" data-building-link="${b.id}"><span class="building-swatch" style="--building-color:${b.baseColor||'#000'}" aria-hidden="true"></span><span>${esc(p.title)}</span><span aria-hidden="true">↗</span></a></li>`}).join('');
  const rooms=coloredBuildings.filter(b=>b.detailUrl).map(b=>{const p=info(b);
  return `<article class="room-exhibit" data-room="${b.id}" hidden><div class="room-copy"><div class="room-accessible-text"><p class="eyebrow">${esc(p.category)}</p><h2 id="room-title-${b.id}">${esc(p.title)}</h2><p data-room-summary>${esc(p.summary)}</p><dl><dt>担当・領域</dt><dd>${esc(p.role||p.category)}</dd>${p.implementation?`<dt>使用技術・制作内容</dt><dd>${esc(p.implementation)}</dd>`:''}</dl></div><a class="button" data-room-detail="${b.id}" href="${b.detailUrl}" aria-label="${esc(p.title)} の詳細を見る">${p.media?'作品詳細':'詳しく見る'} ↗</a></div></article>`;
  }).join('');
