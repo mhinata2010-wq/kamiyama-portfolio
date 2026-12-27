@@ -6,33 +6,40 @@ export const primaryColors = ['Sand','Orange','Terracotta','Coral','Rose','Burgu
  * Public city data. developmentStatus and publicationStatus deliberately remain
  * separate: a published work may still be under validation, while an unapproved
  * project must never gain a public title or route.
- * @typedef {{id:string,buildingId:string,projectId:string,title:string,buildingType:string,developmentStatus:'planning'|'development'|'validation'|'complete',publicationStatus:'public'|'system',position:number[],mobilePosition:number[],dimensions:number[],width:number,height:number,depth:number,windowWidth:number,windowHeight:number,entrancePosition:number[],entranceSize:number[],cameraTarget:number[],detailUrl:string,manualColor?:string}} Building
+ * @typedef {{id:string,buildingId:string,projectId:string,title:string,buildingType:string,developmentStatus:'planning'|'development'|'validation'|'complete',publicationStatus:'public'|'system',detailUrl:string,manualColor?:string}} Building
  */
 /** @type {Building[]} */
-export const buildings = [
- {id:'b-fieldnote',buildingId:'b-fieldnote',projectId:'fieldnote',title:'FIELDNOTE',buildingType:'stepped-workflow',developmentStatus:'validation',publicationStatus:'public',position:[-4.65,0,4.25],mobilePosition:[-1.35,0,12],dimensions:[3.6,3.5,2.6],width:3.6,height:3.5,depth:2.6,windowWidth:.56,windowHeight:.92,entrancePosition:[-.62,.84],entranceSize:[1.02,1.68],cameraTarget:[0,1.35,0],detailUrl:'/works/fieldnote/'},
- {id:'b-zone',buildingId:'b-zone',projectId:'zone',title:'ZONE',buildingType:'lens-cinema',developmentStatus:'validation',publicationStatus:'public',position:[0,0,4.7],mobilePosition:[1.35,0,8],dimensions:[3.35,3.85,2.8],width:3.35,height:3.85,depth:2.8,windowWidth:.56,windowHeight:1.05,entrancePosition:[.58,.88],entranceSize:[1.08,1.76],cameraTarget:[0,1.5,0],detailUrl:'/works/zone/'},
- {id:'b-bamboo-bookmark',buildingId:'b-bamboo-bookmark',projectId:'bamboo-bookmark',title:'BAMBOO',buildingType:'bamboo-pavilion',developmentStatus:'complete',publicationStatus:'public',position:[4.65,0,4.0],mobilePosition:[-1.35,0,4],dimensions:[3.25,2.65,2.8],width:3.25,height:2.65,depth:2.8,windowWidth:.48,windowHeight:.88,entrancePosition:[0,.65],entranceSize:[.488,1.22],cameraTarget:[0,1.2,0],detailUrl:'/works/bamboo-bookmark/'},
- {id:'b-lasting-experiences',buildingId:'b-lasting-experiences',projectId:'lasting-experiences',title:'DESIGN',buildingType:'design-gallery',developmentStatus:'complete',publicationStatus:'public',position:[-6.2,0,.05],mobilePosition:[1.35,0,0],dimensions:[3.55,3.25,2.9],width:3.55,height:3.25,depth:2.9,windowWidth:.54,windowHeight:.96,entrancePosition:[0,.65],entranceSize:[.609,1.30],cameraTarget:[0,1.3,0],detailUrl:'/works/lasting-experiences/'},
- {id:'b-bamboo-lampshade',buildingId:'b-bamboo-lampshade',projectId:'bamboo-lampshade',title:'竹のランプシェード',buildingType:'bamboo-lantern',developmentStatus:'complete',publicationStatus:'public',position:[4.85,0,-.4],mobilePosition:[-1.35,0,-4],dimensions:[3.35,4.15,3.0],width:3.35,height:4.15,depth:3.0,windowWidth:.58,windowHeight:1.08,entrancePosition:[-.5,.86],entranceSize:[1.0,1.72],cameraTarget:[0,1.55,0],detailUrl:'/works/bamboo-lampshade/'},
- {id:'b-skills',buildingId:'b-skills',projectId:'skills',title:'SKILLS',buildingType:'geometric-complex',developmentStatus:'complete',publicationStatus:'system',position:[-3.15,0,-4.0],mobilePosition:[1.35,0,-8],dimensions:[3.75,4.35,3.2],width:3.75,height:4.35,depth:3.2,windowWidth:.58,windowHeight:1.05,entrancePosition:[.58,.88],entranceSize:[1.04,1.76],cameraTarget:[0,1.65,0],detailUrl:'/skills/'},
- {id:'b-about',buildingId:'b-about',projectId:'about',title:'ABOUT',buildingType:'layered-arches',developmentStatus:'complete',publicationStatus:'system',position:[2.1,0,-4.15],mobilePosition:[-1.35,0,-12],dimensions:[3.85,3.8,3.25],width:3.85,height:3.8,depth:3.25,windowWidth:.58,windowHeight:1.02,entrancePosition:[-.58,.9],entranceSize:[1.06,1.8],cameraTarget:[0,1.5,0],detailUrl:'/about/'},
- {id:'b-development',buildingId:'b-development',projectId:'in-development',title:'IN DEVELOPMENT',buildingType:'construction-site',developmentStatus:'development',publicationStatus:'system',position:[6.0,0,-4.4],mobilePosition:[1.35,0,-16],dimensions:[3.2,3.2,2.7],width:3.2,height:3.2,depth:2.7,windowWidth:.5,windowHeight:.9,entrancePosition:[0,.8],entranceSize:[1,1.6],cameraTarget:[0,1.2,0],detailUrl:'',manualColor:'Orange'}
+const registry = [
+ {id:'b-fieldnote',buildingId:'b-fieldnote',projectId:'fieldnote',title:'FIELDNOTE',buildingType:'office-lab',developmentStatus:'validation',publicationStatus:'public',detailUrl:'/works/fieldnote/'},
+ {id:'b-zone',buildingId:'b-zone',projectId:'zone',title:'ZONE',buildingType:'lens-cinema',developmentStatus:'validation',publicationStatus:'public',detailUrl:'/works/zone/'},
+ {id:'b-bamboo-bookmark',buildingId:'b-bamboo-bookmark',projectId:'bamboo-bookmark',title:'BAMBOO',buildingType:'bamboo-pavilion',developmentStatus:'complete',publicationStatus:'public',detailUrl:'/works/bamboo-bookmark/'},
+ {id:'b-lasting-experiences',buildingId:'b-lasting-experiences',projectId:'lasting-experiences',title:'DESIGN',buildingType:'design-gallery',developmentStatus:'complete',publicationStatus:'public',detailUrl:'/works/lasting-experiences/'},
+ {id:'b-bamboo-lampshade',buildingId:'b-bamboo-lampshade',projectId:'bamboo-lampshade',title:'竹のランプシェード',buildingType:'bamboo-lantern',developmentStatus:'complete',publicationStatus:'public',detailUrl:'/works/bamboo-lampshade/'},
+ {id:'b-skills',buildingId:'b-skills',projectId:'skills',title:'SKILLS',buildingType:'skills-tower',developmentStatus:'complete',publicationStatus:'system',detailUrl:'/skills/'},
+ {id:'b-about',buildingId:'b-about',projectId:'about',title:'ABOUT',buildingType:'archive-court',developmentStatus:'complete',publicationStatus:'system',detailUrl:'/about/'},
+ {id:'b-development',buildingId:'b-development',projectId:'in-development',title:'IN DEVELOPMENT',buildingType:'construction-site',developmentStatus:'development',publicationStatus:'system',detailUrl:'',manualColor:'Orange'}
 ];
 
+import {campus,unit} from './campus.mjs';
+export const directWorks=registry.filter(b=>!campus.some(c=>c.name===b.title));
+export const buildings=campus.map(c=>{
+ const b=registry.find(row=>row.title===c.name);
+ const position=[c.x*unit,0,-c.z*unit],width=c.width*unit,height=c.height*unit,depth=c.depth*unit;
+ return {...b,site:c,position,width,height,depth,dimensions:[width,height,depth],
+ entrancePosition:[0,1.35*unit],entranceSize:[c.door*unit,2.4*unit],cameraTarget:[0,1.35*unit,0]};
+});
 export const isMobileAspect=aspect=>aspect<1.08;
 export function layoutBuildings(aspect,data=buildings){
- const mobile=isMobileAspect(aspect);
- return data.map(b=>({...b,position:[...(mobile?b.mobilePosition:b.position)]}));
+ return data.map(b=>({...b,position:[...b.position]}));
 }
 
 const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const normalize=a=>{const n=Math.hypot(...a);return a.map(x=>x/n)};
-export const view=normalize([.56,.66,.78]);
+export const view=normalize([.29,.85,1]);
 export const right=normalize(cross([0,1,0],view));
 export const up=cross(view,right);
-export const mobileView=normalize([.10,.88,.48]);
+export const mobileView=normalize([.06,.87,1]);
 export const mobileRight=normalize(cross([0,1,0],mobileView));
 export const mobileUp=cross(mobileView,mobileRight);
 export const project=xyz=>[dot(xyz,right),dot(xyz,up),dot(xyz,view)];
@@ -51,7 +58,7 @@ export function frame(aspect, data=layoutBuildings(aspect), mobile=isMobileAspec
  let width=r-l,height=t-b;
  if(width/height>aspect)height=width/aspect;else width=height*aspect;
  const cx=(l+r)/2,cy=(t+b)/2,target=basisRight.map((v,i)=>v*cx+basisUp[i]*cy);
- return {width,height,cx,cy,target,bottom:0,position:target.map((v,i)=>v+basisView[i]*34)};
+ return {width,height,cx,cy,target,bottom:0,position:target.map((v,i)=>v+basisView[i]*Math.max(width*1.08,23))};
 }
 export function adjacency(data=buildings){
  const bounds=data.map(projectionBounds), graph=Object.fromEntries(data.map(b=>[b.id,[]]));
@@ -92,17 +99,12 @@ export function allocate(data=buildings){
  return data.map(b=>({...b,colorKey:answer[b.id],...faces(answer[b.id])}));
 }
 export const constructionOrder=data=>[...data].sort((a,b)=>project(b.position)[2]-project(a.position)[2]||a.id.localeCompare(b.id));
-export function openings(b){
- const w=b.windowWidth,h=b.windowHeight,windowY=Math.min(b.height-.62-h/2,b.height*.66);
- const windows=[-.28,.25].map((x,i)=>({kind:'window',x:x*b.width,y:windowY-i*.13,w,h}));
- return [...windows,{kind:'entrance',x:b.entrancePosition[0],y:b.entrancePosition[1],w:b.entranceSize[0],h:b.entranceSize[1]}];
-}
 export const coloredBuildings=allocate();
 export const explorableBuildings=coloredBuildings.filter(b=>b.detailUrl);
 
 // The gallery tunnel begins at a real ground-floor entrance. The same opening is
 // used by raycasting, approach, threshold crossing and the interior camera.
 export function galleryLayout(b){
- const entrance=openings(b).find(o=>o.kind==='entrance'),front=b.depth/2,back=b.title==='DESIGN'?-.60:b.title==='BAMBOO'?-.19:-b.depth/2+.14;
- return {window:entrance,front,back,tunnel:front-.34,left:-b.width/2+.1,right:b.width/2-.1,floor:.04,ceiling:Math.min(b.height-.09,entrance.y+entrance.h/2+.42),centerY:Math.max(1.0,entrance.y+.12)};
+ const entrance={kind:'entrance',x:b.entrancePosition[0],y:b.entrancePosition[1],w:b.entranceSize[0],h:b.entranceSize[1]},front=b.depth/2,back=['BAMBOO','ABOUT'].includes(b.title)?.61:b.title==='FIELDNOTE'?.92:b.title==='SKILLS'?.36:-.18;
+ return {window:entrance,front,back,tunnel:front-.34,left:-b.width/2+.1,right:b.width/2-.1,floor:.055,ceiling:1.095,centerY:.57};
 }

@@ -29,7 +29,7 @@ body{background:var(--bg);color:var(--ink)}
 .architecture-actions .secondary{background:var(--sand);color:var(--deep-plum)}
 .architecture-stage{position:relative;min-width:0;min-height:0;overflow:hidden;isolation:isolate;background:var(--teal);touch-action:pan-y}
 .architecture-fallback,.architecture-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.architecture-fallback svg{width:100%;height:100%;display:block}
+.architecture-fallback img{object-fit:contain;width:100%;height:100%;display:block}
 .architecture-stage canvas{opacity:0;pointer-events:none;touch-action:pan-y}
 .architecture-stage.webgl-ready canvas{opacity:1;pointer-events:auto}
 .architecture-stage.webgl-ready .architecture-fallback{visibility:hidden}
@@ -124,7 +124,7 @@ body{background:var(--bg);color:var(--ink)}
  .architecture-experience .intro-name{font-size:clamp(2.1rem,10vw,4rem)}
  .architecture-experience .architecture-overlay{bottom:60px;left:10px}
  .architecture-hint{display:none!important}
- .architecture-stage{height:110svh;min-height:720px}
+ .architecture-stage{height:clamp(345px,105vw,580px);min-height:0}
  html.architecture-loading .architecture-copy{opacity:1!important;visibility:visible!important;transform:none!important}
 }
 @media(prefers-reduced-motion:reduce){.architecture-copy,.intro-name,.header{transition:none!important}}
