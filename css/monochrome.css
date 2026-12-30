@@ -22,3 +22,6 @@ a:focus-visible,button:focus-visible{outline:2px solid #000;outline-offset:3px}
 
 /* Keep the opening title clear of the fixed navigation on short displays. */
 .architecture-experience .architecture-copy{top:max(104px,10vh)}
+@media(max-width:720px){
+ .architecture-room.mounted-room .room-close{top:8px}
+}

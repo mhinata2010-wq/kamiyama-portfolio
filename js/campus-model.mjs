@@ -48,13 +48,19 @@ function kit(T,group,site){
   for(const m of meshes){
    const plane=new T.Plane(new T.Vector3(0,-1,0),0);
    m.material.clippingPlanes=[plane];
-   if(m.material.isMeshStandardMaterial){
-    const full=m.material;
-    const low=new T.MeshLambertMaterial({clippingPlanes:[plane],transparent:full.transparent,
-     opacity:full.opacity,depthWrite:full.depthWrite});
-    m.userData.detail=enabled=>{m.material=enabled?full:low};
-    m.userData.release=()=>{full.dispose();low.dispose()};
-   }
+   const full=m.material,geometry=m.geometry;
+   const coarse=m.name==='frame'&&geometry.type==='ExtrudeGeometry'?shapes.get('box'):null;
+   const low=full.isMeshStandardMaterial?new T.MeshLambertMaterial({clippingPlanes:[plane],
+    transparent:full.transparent,opacity:full.opacity,depthWrite:full.depthWrite}):full;
+   m.userData.detail=enabled=>{
+    m.material=enabled?full:low;
+    m.geometry=enabled||!coarse?geometry:coarse;
+   };
+   m.userData.release=()=>{
+    full.dispose();
+    if(low!==full)low.dispose();
+    if(geometry!==m.geometry)geometry.dispose();
+   };
   }
   return p=>{
    for(const m of meshes){
@@ -338,6 +344,15 @@ export function assemble(T,b,group,redraw=()=>{}){
   }
  }
  const build=finish();
+ // Custom roofs, sliding doors and the courtyard slab don't use the instance kit.
+ for(const mesh of group.children){
+  if(mesh.isInstancedMesh||!mesh.material?.isMeshStandardMaterial)continue;
+  const full=mesh.material;
+  const low=new T.MeshLambertMaterial({color:full.color,side:full.side,
+   transparent:full.transparent,opacity:full.opacity,depthWrite:full.depthWrite});
+  mesh.userData.detail=enabled=>{mesh.material=enabled?full:low};
+  mesh.userData.release=()=>{full.dispose();low.dispose()};
+ }
  return progress=>{
   build(progress);
   for(const m of group.children)if(m.name==='hip')m.visible=progress>.68;
