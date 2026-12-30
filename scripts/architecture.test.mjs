@@ -94,3 +94,36 @@ test('all five descent and return paths clear adjacent structures',()=>{
   }
  }
 });
+
+import {motionPass} from '../js/motion-pass.mjs';
+test('motion pass respects depth, near-plane crossings, resize and disposal',()=>{
+ let frame=null,removed=false;
+ const ctx={
+  createImageData:(w,h)=>({data:new Uint8ClampedArray(4*w*h),width:w,height:h}),
+  putImageData(image){frame=image}
+ };
+ const layer={style:{},getContext:()=>ctx,setAttribute(){},remove(){removed=true}};
+ const canvas={ownerDocument:{createElement:()=>layer},after(){}};
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.01,100);
+ for(const [z,c] of [[-2,0xff0000],[-4,0x0000ff]]){
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial(),1);
+  mesh.setColorAt(0,new T.Color(c));
+  mesh.setMatrixAt(0,new T.Matrix4().makeTranslation(0,0,z));
+  scene.add(mesh);
+ }
+ const pass=motionPass(T,scene,canvas);
+ function centerPixel(z,w){
+  camera.position.z=z;camera.updateMatrixWorld();
+  pass.draw(camera,null,w,w,false);
+  assert.equal(frame.width,w);
+  const i=4*(w*w/2+w/2);
+  return Array.from(frame.data.slice(i,i+3));
+ }
+ const front=centerPixel(0,64);
+ assert.ok(front[0]>0&&front[2]===0);
+ centerPixel(-1.51,64);
+ const back=centerPixel(-3,96);
+ assert.ok(back[0]===0&&back[2]>0);
+ pass.hide();assert.equal(layer.style.visibility,'hidden');
+ pass.dispose();assert.ok(removed);
+});

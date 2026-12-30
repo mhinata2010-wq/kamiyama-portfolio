@@ -431,5 +431,5 @@ export function landscape(T,scene){
   }
  }
  const build=finish();build(1);
- return {setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();if(m.userData.release)m.userData.release();else m.material.dispose();m.dispose()})}};
+ return {group:g,setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();if(m.userData.release)m.userData.release();else m.material.dispose();m.dispose()})}};
 }

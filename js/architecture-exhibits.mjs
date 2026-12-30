@@ -24,7 +24,7 @@ const fitLines=(ctx,text,maxW,maxLines)=>{
 };
 function canvasTexture(T,w,h,paint){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- paint(canvas.getContext('2d'),w,h);
+ paint(canvas.getContext('2d',{willReadFrequently:true}),w,h);
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
  return texture;
 }
