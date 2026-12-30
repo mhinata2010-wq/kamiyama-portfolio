@@ -19,3 +19,6 @@ a:focus-visible,button:focus-visible{outline:2px solid #000;outline-offset:3px}
 .field-diagram,.field-diagram :is(div,span,i),.diagram-canvas,.diagram-schedule,.diagram-note,.diagram-header,.tile-ui,.tile-ui *{background-color:#fff;color:#000;border-color:#000;box-shadow:none}
 .field-diagram i,.tile-ui i{background:#000}
 .architecture-stage .architecture-overlay .architecture-hint{background:#fff;color:#000;border:1px solid #000}
+
+/* Keep the opening title clear of the fixed navigation on short displays. */
+.architecture-experience .architecture-copy{top:max(104px,10vh)}

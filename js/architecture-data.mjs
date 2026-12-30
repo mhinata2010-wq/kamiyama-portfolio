@@ -108,3 +108,14 @@ export function galleryLayout(b){
  const entrance={kind:'entrance',x:b.entrancePosition[0],y:b.entrancePosition[1],w:b.entranceSize[0],h:b.entranceSize[1]},front=b.depth/2,back=['BAMBOO','ABOUT'].includes(b.title)?.61:b.title==='FIELDNOTE'?.92:b.title==='SKILLS'?.36:-.18;
  return {window:entrance,front,back,tunnel:front-.34,left:-b.width/2+.1,right:b.width/2-.1,floor:.055,ceiling:1.095,centerY:.57};
 }
+
+// Keep the vertical descent on the entrance axis, clear of the next parcel.
+export function approachDistance(building,layout=buildings){
+ const [x,,z]=building.position;
+ let reach=2.1;
+ for(const other of layout){
+  const gap=other.position[2]-other.depth/2-(z+building.depth/2);
+  if(gap>0&&Math.abs(other.position[0]-x)<other.width/2+.3)reach=Math.min(reach,gap-.32);
+ }
+ return reach;
+}

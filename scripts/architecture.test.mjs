@@ -78,3 +78,19 @@ for(const b of coloredBuildings.filter(b=>b.detailUrl))test(b.title+' opening sc
   assert.equal(ray.intersectObjects(g.children.filter(m=>m.name!=='fit')).length,0);
  }
 });
+
+import {approachDistance} from '../js/architecture-data.mjs';
+test('all five descent and return paths clear adjacent structures',()=>{
+ for(const b of buildings.filter(b=>b.detailUrl)){
+  const offset=approachDistance(b),[x,,z]=b.position;
+  assert.ok(offset>.4);
+  for(const other of buildings.filter(o=>o!==b)){
+   const g=new T.Group();assemble(T,other,g)(1);
+   g.position.fromArray(other.position);g.updateMatrixWorld(true);
+   const eye=new T.Vector3(x,10,z+b.depth/2+offset);
+   assert.equal(new T.Raycaster(eye,new T.Vector3(0,-1,0),0,9.55).intersectObject(g).length,0,b.title);
+   eye.y=b.entrancePosition[1];
+   assert.equal(new T.Raycaster(eye,new T.Vector3(0,0,-1),0,offset).intersectObject(g).length,0,b.title);
+  }
+ }
+});

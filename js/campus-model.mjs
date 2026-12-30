@@ -2,6 +2,14 @@ import {finishMaterial,glazing,bakeFloor} from './daylight.mjs';
 import {unit,plots} from './campus.mjs';
 const metal='#687479',wood='#967454',paper='#F6F2E6',green='#739263',ink='#313C41',amber='#ed992d',bamboo='#B99A68';
 const tau=Math.PI*2;
+// Chamfer the four longitudinal edges without subdividing the entire face.
+function postSection(T){
+ const section=new T.Shape(),r=.475;
+ section.moveTo(-r,-.5);
+ for(const [x,y] of [[r,-.5],[.5,-r],[.5,r],[r,.5],[-r,.5],[-.5,r],[-.5,-r]])section.lineTo(x,y);
+ section.closePath();
+ return new T.ExtrudeGeometry(section,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateX(-Math.PI/2);
+}
 // Local coordinates use +Z towards the entrance. Batch by construction trade.
 function kit(T,group,site){
  const batches=new Map(),parts=[],windows=[];
@@ -20,8 +28,10 @@ function kit(T,group,site){
   const meshes=[],shapes=new Map();
   for(const items of batches.values()){
    const {stage,shape}=items[0];
-   if(!shapes.has(shape))shapes.set(shape,shape==='round'?new T.CylinderGeometry(.5,.5,1,40):shape==='leaf'?new T.DodecahedronGeometry(.5):new T.BoxGeometry());
-   const geo=shapes.get(shape);
+   const profile=stage==='frame'&&shape==='box'?'post':shape;
+   if(!shapes.has(profile))shapes.set(profile,profile==='round'?new T.CylinderGeometry(.5,.5,1,32):
+    profile==='leaf'?new T.DodecahedronGeometry(.5):profile==='post'?postSection(T):new T.BoxGeometry());
+   const geo=shapes.get(profile);
    const mat=finishMaterial(T,items[0].kind);
    const mesh=new T.InstancedMesh(geo,mat,items.length);
    mesh.name=stage;mesh.receiveShadow=true;mesh.castShadow=stage!=='glass';
@@ -375,14 +385,14 @@ function yard(p){
 }
 export function landscape(T,scene){
  const g=new T.Group(),{put:p,finish}=kit(T,g);scene.add(g);
- const land='#a4ad88',path='#dad6c9';
+ const land='#98a486',path='#d5d3c9';
  p('base',land,60,.45,54,2,-.245,-4);
  p('base','#b69e83',12,.09,12,0,0,0,0,'round');
  p('base',path,11.5,.1,11.5,0,.004,0,0,'round');
  p('base','#d0bc9b',5,.14,5,0,.012,0,0,'round');
  p('base','#8eafa9',4.6,.16,4.6,0,.024,0,0,'round');
  function road(x,z,X,Z,w=2.5){
-  p('base',path,Math.hypot(X-x,Z-z),.05,w,(X+x)/2,0,(Z+z)/2,Math.atan2(z-Z,X-x));
+  p('base',path,Math.hypot(X-x,Z-z),.05,w,(X+x)/2,X===x?.005:0,(Z+z)/2,Math.atan2(z-Z,X-x));
  }
  road(0,-17,0,22,4);road(-25,0,28,0,4);
  for(const [x,z,Z] of [[-17,4,0],[17,7,0],[-10,18,16],[7,18,16],[-17,-18,-20],[20,-19,-20]]){
@@ -399,7 +409,11 @@ export function landscape(T,scene){
   const h=2.5+Math.abs(x+z)%6*.42;
   p('base','#91ab79',4,.44,3,x,-.03,z,0,'leaf');
   p('base',wood,.23,h*.58,.23,x,h*.29,z);
-  p('base',h>3.6?'#587e58':'#879858',2.7,h*.75,2.6,x,h*.62,z,0,'leaf');
+  for(let j=0;j<11;j++){
+   const angle=j*2.4+x,radius=.86*(1-j/13),span=1.08+.27*Math.sin(z+j);
+   p('base',['#53684b','#72815a','#859268'][j%3],span,span*1.25,span,
+    x+Math.cos(angle)*radius,h*(.44+j*.045),z+Math.sin(angle)*radius,angle,'leaf');
+  }
  }
  const build=finish();build(1);
  return {setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();if(m.userData.release)m.userData.release();else m.material.dispose();m.dispose()})}};

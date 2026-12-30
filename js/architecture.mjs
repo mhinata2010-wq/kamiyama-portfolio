@@ -1,7 +1,7 @@
 import {daylight} from './daylight.mjs';
 import {assemble,landscape} from './campus-model.mjs';
 // Procedural architectural scene. Static links and generated illustration remain usable if loading fails.
-import {coloredBuildings,constructionOrder,frame,galleryLayout,layoutBuildings} from './architecture-data.mjs';
+import {coloredBuildings,constructionOrder,approachDistance,frame,galleryLayout,layoutBuildings} from './architecture-data.mjs';
 import {createGalleryExhibit} from './architecture-exhibits.mjs';
 const stage=document.querySelector('[data-architecture-stage]');
 if(stage) initialize().catch(()=>fallback());
@@ -114,10 +114,10 @@ async function initialize(){
   const pos=new T.Vector3(...viewFrame.position),look=new T.Vector3(...viewFrame.target);
   if(journey.classList.contains('journey-enabled')){
    // Reserve the top of the full viewport for the closing title; keep the buildings rooted below frame.
-   const shift=viewFrame.height*(innerWidth<=720?.04:-.033);
+   const shift=viewFrame.height*(innerWidth<=720?.04:0);
    pos.y+=shift;look.y+=shift;
   }
-  return {position:pos,target:look,zoom:innerWidth<=720?.715:.78,perspective:1}
+  return {position:pos,target:look,zoom:innerWidth<=720?.715:.655,perspective:1}
  }
  function ease(t){return t*t*(3-2*t)}
  let moving=false,settle=0;
@@ -125,7 +125,7 @@ async function initialize(){
   if(destroyed||!visible||document.hidden)return;
   const motion=moving||!!transition||state==='Constructing';
   const dpr=Math.min(devicePixelRatio||1,mobileLayout?1:1.5);
-  const ratio=motion?Math.min(dpr,.68):dpr;
+  const ratio=motion?Math.min(dpr,.64):dpr;
   if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
   for(const model of models.values()){
    const near=camera.position.distanceTo(model.group.position)<8;
@@ -210,15 +210,7 @@ async function initialize(){
   const h=2*position.distanceTo(focus)*Math.tan(T.MathUtils.degToRad(fov/2));
   return {position,target:focus,zoom:viewFrame.height/h,perspective:1};
  }
- function approach(m){
-  const front=windowCenter(m);
-  let reach=2.1;
-  for(const b of currentLayout){
-   const gap=b.position[2]-b.depth/2-front.z;
-   if(gap>0&&Math.abs(b.position[0]-front.x)<b.width/2+.3)reach=Math.min(reach,gap-.32);
-  }
-  return reach;
- }
+ function approach(m){return approachDistance(m.b,currentLayout)}
  function focusPose(m){return windowDolly(m,approach(m),55)}
  function thresholdPose(m,inside=false){return windowDolly(m,inside?-.33:.10,55)}
  function interiorPose(m){
@@ -291,6 +283,7 @@ async function initialize(){
   const finish=()=>{clearPanel();delete stage.dataset.windowPhase;selected=null;manual=false;hero.classList.remove('manual-active');setState('Idle');message('建築群に戻りました');if(previousFocus instanceof HTMLElement&&previousFocus.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;draw()};
   if(immediate||media.matches){apply(overview());finish()}
   else if(m&&panelId)animate(thresholdPose(m,true),330,()=>animate(thresholdPose(m),210,()=>animate(focusPose(m),300,()=>{clearPanel();animate(aerialPose(m),270,()=>animate(overview(),380,finish))})));
+  else if(m)animate(aerialPose(m),320,()=>animate(overview(),380,finish));
   else animate(overview(),550,finish);
  }
  function hideTour(){if(!tourId)return;tourId=null;clearPanel();room.setAttribute('role','dialog');room.setAttribute('aria-modal','true');room.removeAttribute('aria-labelledby')}
@@ -338,8 +331,15 @@ async function initialize(){
  }
  function onScroll(){
   if(!journey.classList.contains('journey-enabled')||manual)return;
-  moving=true;clearTimeout(settle);
-  settle=setTimeout(()=>{moving=false;draw()},180);
+  moving=true;cancelAnimationFrame(settle);
+  // Count quiet frames, not milliseconds, so a slow GPU doesn't oscillate
+  // between full and reduced resolution while scroll input continues.
+  let quiet=0;
+  function restore(){
+   if(++quiet<5){settle=requestAnimationFrame(restore);return}
+   moving=false;draw();
+  }
+  settle=requestAnimationFrame(restore);
   if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;syncScroll()})}
  function configureExperience(){
   // Mobile is deliberately tap-first: no scroll-driven automatic entry, pinch,
@@ -387,7 +387,7 @@ async function initialize(){
  mobile.addEventListener('change',()=>{configureExperience();resize();if(!mobile.matches&&state==='Idle')syncScroll()});
  media.addEventListener('change',()=>{if(media.matches&&state==='Constructing')complete();configureExperience();resize();if(!media.matches&&state==='Idle'){syncScroll()}});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();destroyed=true;if(raf)cancelAnimationFrame(raf);fallback()});
- addEventListener('pagehide',e=>{if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);raf=0;scrollFrame=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);infrastructure?.dispose();sky.dispose();key.shadow.dispose();renderer.dispose()}});
+ addEventListener('pagehide',e=>{cancelAnimationFrame(settle);moving=false;if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);raf=0;scrollFrame=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);infrastructure?.dispose();sky.dispose();key.shadow.dispose();renderer.dispose()}});
  addEventListener('pageshow',e=>{if(e.persisted){
   let back=null,mode=null;try{back=sessionStorage.getItem('architecture-return');mode=sessionStorage.getItem('architecture-return-mode');sessionStorage.removeItem('architecture-return');sessionStorage.removeItem('architecture-return-mode')}catch{}
   if(mode==='tour')syncScroll();else if(back||currentRoom)closeRoom();draw();request()
