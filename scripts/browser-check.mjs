@@ -36,7 +36,15 @@ await mkdir('test-artifacts',{recursive:true});
 try {
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage();
- page.on('pageerror',e=>errors.push(e.message));
+ page.on('pageerror',e=>errors.push(page.url()+' '+e.message));
+ // Chrome may have committed the URL before the incoming document has
+ // opted into cross-document transitions. Finish navigation before Back.
+ async function goBack(){
+  await page.waitForLoadState('load');
+  await page.evaluate(async()=>{await document.activeViewTransition?.finished});
+  await page.goBack({waitUntil:'load'});
+  await page.evaluate(async()=>{await document.activeViewTransition?.finished});
+ }
  await page.goto(base+'/',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('[data-intro-phase="name"]',{timeout:45000});
  assert.equal(await page.locator('.intro-name,.architecture-kicker').count(),0);
@@ -82,7 +90,7 @@ try {
  await page.waitForSelector('[data-state="Room"]',{timeout:45000});
  await page.locator('[data-room-detail="b-lasting-experiences"]').click();
  await page.waitForURL('**/works/lasting-experiences/');
- await page.goBack();
+ await goBack();
  await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
  report.push('Architecture: staged name/construction/portfolio, five unique procedural 3D galleries and image assets, no facade DOM overlay/step counter, reversible scroll, WebGL, keyboard/click entry, Escape exit');
  async function visit(path){
@@ -120,7 +128,7 @@ try {
  await page.getByRole('link',{name:'Web & Software',exact:true}).first().click();
  await page.waitForURL('**/skills/web/');
  assert.ok(await page.locator('a[href="/works/fieldnote/"]').count());
- await page.goBack();await page.waitForURL('**/works/fieldnote/');
+ await goBack();await page.waitForURL('**/works/fieldnote/');
  assert.equal(await page.getByRole('heading',{name:'制作意図・設計判断'}).count(),1);
  await page.screenshot({path:'test-artifacts/case-desktop.png',fullPage:true,animations:'disabled'});
  await visit('/works/zone/');
