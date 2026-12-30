@@ -1,22 +1,38 @@
+import {finishMaterial,glazing,bakeFloor} from './daylight.mjs';
 import {unit,plots} from './campus.mjs';
 const metal='#687479',wood='#967454',paper='#F6F2E6',green='#739263',ink='#313C41',amber='#ed992d',bamboo='#B99A68';
 const tau=Math.PI*2;
+// Chamfer the four longitudinal edges without subdividing the entire face.
+function postSection(T){
+ const section=new T.Shape(),r=.475;
+ section.moveTo(-r,-.5);
+ for(const [x,y] of [[r,-.5],[.5,-r],[.5,r],[r,.5],[-r,.5],[-.5,r],[-.5,-r]])section.lineTo(x,y);
+ section.closePath();
+ return new T.ExtrudeGeometry(section,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateX(-Math.PI/2);
+}
 // Local coordinates use +Z towards the entrance. Batch by construction trade.
-function kit(T,group){
+function kit(T,group,site){
  const batches=new Map(),parts=[],windows=[];
  group.userData.parts=parts;group.userData.windows=windows;
  function put(stage,color,w,h,d,x,y,z,rot=0,shape='box',tilt=0){
-  const key=stage+shape;
+  const joinery=site?.id==='B-01'&&(stage==='roof'||stage==='fit'&&shape==='box');
+  const kind=stage==='glass'?'glass':color===metal||stage==='frame'&&color===ink?'steel':
+   color===wood||color===bamboo||joinery?'wood':
+   stage==='wall'?'plaster':stage==='base'&&site?.floors&&w>1&&d>1?'floor':'plain';
+  const key=stage+shape+kind;
   if(!batches.has(key))batches.set(key,[]);
-  const item={stage,color,w,h,d,x,y,z,rot,shape,tilt};
+  const item={kind,stage,color,w,h,d,x,y,z,rot,shape,tilt};
   batches.get(key).push(item);parts.push(item);
  }
  function finish(){
-  const meshes=[];
+  const meshes=[],shapes=new Map();
   for(const items of batches.values()){
    const {stage,shape}=items[0];
-   const geo=shape==='round'?new T.CylinderGeometry(.5,.5,1,40):shape==='leaf'?new T.DodecahedronGeometry(.5):new T.BoxGeometry();
-   const mat=stage==='glass'?new T.MeshPhongMaterial({transparent:true,opacity:.34,shininess:95}):new T.MeshLambertMaterial();
+   const profile=stage==='frame'&&shape==='box'?'post':shape;
+   if(!shapes.has(profile))shapes.set(profile,profile==='round'?new T.CylinderGeometry(.5,.5,1,32):
+    profile==='leaf'?new T.DodecahedronGeometry(.5):profile==='post'?postSection(T):new T.BoxGeometry());
+   const geo=shapes.get(profile);
+   const mat=finishMaterial(T,items[0].kind);
    const mesh=new T.InstancedMesh(geo,mat,items.length);
    mesh.name=stage;mesh.receiveShadow=true;mesh.castShadow=stage!=='glass';
    const pivot=new T.Object3D();
@@ -27,10 +43,24 @@ function kit(T,group){
    });
    mesh.computeBoundingBox();group.add(mesh);meshes.push(mesh);
   }
+  bakeFloor(T,group,parts,site);
   const phases={base:0,frame:.14,slab:.26,wall:.37,glass:.58,roof:.65,fit:.74};
   for(const m of meshes){
    const plane=new T.Plane(new T.Vector3(0,-1,0),0);
    m.material.clippingPlanes=[plane];
+   const full=m.material,geometry=m.geometry;
+   const coarse=m.name==='frame'&&geometry.type==='ExtrudeGeometry'?shapes.get('box'):null;
+   const low=full.isMeshStandardMaterial?new T.MeshLambertMaterial({clippingPlanes:[plane],
+    transparent:full.transparent,opacity:full.opacity,depthWrite:full.depthWrite}):full;
+   m.userData.detail=enabled=>{
+    m.material=enabled?full:low;
+    m.geometry=enabled||!coarse?geometry:coarse;
+   };
+   m.userData.release=()=>{
+    full.dispose();
+    if(low!==full)low.dispose();
+    if(geometry!==m.geometry)geometry.dispose();
+   };
   }
   return p=>{
    for(const m of meshes){
@@ -45,7 +75,7 @@ function kit(T,group){
 export function assemble(T,b,group,redraw=()=>{}){
  const s=b.site,{width:w,depth:d,height:H,eave:E,floors:n,materials:M}=s;
  const a=w/2,k=d/2,B=s.id==='B-01',D=s.id==='B-02',F=s.id==='B-03',S=s.id==='B-04',A=s.id==='B-05';
- const {put:p,finish,windows}=kit(T,group);
+ const {put:p,finish,windows}=kit(T,group,s);
  const fit=(...v)=>p('fit',...v);
  group.userData.sign=[0,(n?2.95:2.7)*unit,(k+.24)*unit];
  if(!n){
@@ -76,7 +106,7 @@ export function assemble(T,b,group,redraw=()=>{}){
   const circle=new T.Path();circle.absarc(0,0,1.5,0,tau,true);outline.holes.push(circle);
   const geo=new T.ExtrudeGeometry(outline,{depth:.2,bevelEnabled:false,curveSegments:24});
   geo.rotateX(-Math.PI/2);geo.translate(0,-.05,0);geo.scale(unit,unit,unit);
-  const floor=new T.Mesh(geo,new T.MeshStandardMaterial({color:M.floor}));floor.name='court-floor';group.add(floor);
+  const floor=new T.Mesh(geo,Object.assign(finishMaterial(T,'floor'),{color:new T.Color(M.floor)}));floor.receiveShadow=true;floor.name='court-floor';group.add(floor);
  }else plate('base',M.floor,.05,.2,A?[-1.5,1.5,-1.5,1.5]:null);
  for(let floor=1;floor<n;floor++)plate('slab',M.floor,.05+floor*pitch,.2,[stairX-1.25,stairX+1.25,-2.4,2.4]);
  // Wall segments are interrupted at every door and light.
@@ -109,11 +139,14 @@ export function assemble(T,b,group,redraw=()=>{}){
     for(const j of [-1,1])line('wall',M.wall,x+j*(bay+width)/4,y+pitch/2,(bay-width)/2,pitch);
     if(sill)line('wall',M.wall,x,y+sill/2,width,sill);
     line('wall',M.wall,x,y+(top+pitch)/2,width,pitch-top);
-    line('glass',M.glass,x,y+(top+sill)/2,width,height,.025);
+    line('glass','#fcfffd',x,y+(top+sill)/2,width,height,.025);
     for(const j of [-1,1]){
      line('frame',B?wood:metal,x+j*width/2,y+(top+sill)/2,.055,height,.11);
      line('frame',B?wood:metal,x,y+(top+sill+j*height)/2,width,.06,.11);
     }
+    line('frame',ink,x,y+sill+.035,width,.025,.15);
+    if(sill)line('frame',B?wood:metal,x,y+sill-.04,width+.08,.048,.29);
+    if(width>2.3)line('frame',metal,x,y+(top+sill)/2,.036,height,.085);
     windows.push({face,level:level+1,center:x+offset,at,width,height,sill:y+sill});
    }
   }
@@ -127,6 +160,7 @@ export function assemble(T,b,group,redraw=()=>{}){
   for(const x of [-a+.18,a-.18]){
    for(const z of [-k+.18,0,k-.18]){
     if(D&&x<0&&z<0)continue;
+    for(const end of [.04,pitch-.26])p('frame',metal,post+.05,.08,post+.05,x,.15+i*pitch+end,z);
     p('frame',M.frame,post,pitch,post,x,.15+(i+.5)*pitch,z);
    }
    p('frame',M.frame,post,.23,D&&x<0?10.5:d,x,.15+(i+1)*pitch-.12,D&&x<0?.75:0);
@@ -134,12 +168,17 @@ export function assemble(T,b,group,redraw=()=>{}){
   if(i)p('frame',M.frame,w,.24,.26,0,.15+i*pitch-.12,k-.18);
  }
  for(const x of [-s.door/2,s.door/2])p('frame',metal,.065,2.4,.18,x,1.35,k);
- p('base',M.floor,s.door+.5,.12,.65,0,.06,k+.325);
+ p('base',B||D?wood:M.floor,s.door+.5,.12,.65,0,.06,k+.325);
  windows.push({face:'S door',level:1,center:0,at:k,width:s.door,height:2.4,sill:.15});
+ p('frame',ink,s.door+.18,.085,.24,0,2.57,k);
+ for(const side of [-1,1]){
+  p('fit',wood,w/2-.32,.09,.05,side*w/4,.2,-k+.21+(D&&side<0?1.5:0));
+  p('fit',wood,.05,.09,d-.5-(D&&side<0?1.5:0),side*(a-.21),.2,D&&side<0?.75:0);
+ }
  if(B||D){
   group.userData.leaves=[];
   for(const side of [-1,1]){
-   const m=new T.Mesh(new T.BoxGeometry(s.door/2*unit,2.4*unit,.04*unit),new T.MeshStandardMaterial({color:M.glass,transparent:true,opacity:.33}));
+   const m=new T.Mesh(new T.BoxGeometry(s.door/2*unit,2.4*unit,.04*unit),glazing(T));
    m.position.set(side*s.door/4*unit,1.35*unit,(k+.06)*unit);
    m.userData.art=true;group.add(m);
    group.userData.leaves.push({m,home:m.position.x,shift:side*s.door/2*unit});
@@ -286,6 +325,11 @@ export function assemble(T,b,group,redraw=()=>{}){
      fit(wood,2,.1,.8,x,y+.77,z);
      for(const j of [-1,1])fit(metal,.08,.74,.64,x+j*.85,y+.37,z);
      fit(ink,.65,.12,.62,x,y+.45,z-.72);
+     for(const side of [-1,1]){
+      fit(metal,.035,.42,.035,x+side*.26,y+.21,z-.48);
+      fit(metal,.035,.42,.035,x+side*.26,y+.21,z-.95);
+     }
+     fit(ink,.49,.022,.17,x,y+.833,z+.22);
      fit(ink,.65,.46,.1,x,y+.68,z-1);
      fit(metal,.13,.41,.13,x,y+.98,z);
      fit(S?['#344451','#b16b45','#477467'][f]:ink,1.04,.62,.1,x,y+1.32,z);
@@ -300,6 +344,15 @@ export function assemble(T,b,group,redraw=()=>{}){
   }
  }
  const build=finish();
+ // Custom roofs, sliding doors and the courtyard slab don't use the instance kit.
+ for(const mesh of group.children){
+  if(mesh.isInstancedMesh||!mesh.material?.isMeshStandardMaterial)continue;
+  const full=mesh.material;
+  const low=new T.MeshLambertMaterial({color:full.color,side:full.side,
+   transparent:full.transparent,opacity:full.opacity,depthWrite:full.depthWrite});
+  mesh.userData.detail=enabled=>{mesh.material=enabled?full:low};
+  mesh.userData.release=()=>{full.dispose();low.dispose()};
+ }
  return progress=>{
   build(progress);
   for(const m of group.children)if(m.name==='hip')m.visible=progress>.68;
@@ -347,14 +400,14 @@ function yard(p){
 }
 export function landscape(T,scene){
  const g=new T.Group(),{put:p,finish}=kit(T,g);scene.add(g);
- const land='#c8d0ae',path='#ece6d6';
+ const land='#98a486',path='#d5d3c9';
  p('base',land,60,.45,54,2,-.245,-4);
  p('base','#b69e83',12,.09,12,0,0,0,0,'round');
  p('base',path,11.5,.1,11.5,0,.004,0,0,'round');
  p('base','#d0bc9b',5,.14,5,0,.012,0,0,'round');
  p('base','#8eafa9',4.6,.16,4.6,0,.024,0,0,'round');
  function road(x,z,X,Z,w=2.5){
-  p('base',path,Math.hypot(X-x,Z-z),.05,w,(X+x)/2,0,(Z+z)/2,Math.atan2(z-Z,X-x));
+  p('base',path,Math.hypot(X-x,Z-z),.05,w,(X+x)/2,X===x?.005:0,(Z+z)/2,Math.atan2(z-Z,X-x));
  }
  road(0,-17,0,22,4);road(-25,0,28,0,4);
  for(const [x,z,Z] of [[-17,4,0],[17,7,0],[-10,18,16],[7,18,16],[-17,-18,-20],[20,-19,-20]]){
@@ -371,8 +424,12 @@ export function landscape(T,scene){
   const h=2.5+Math.abs(x+z)%6*.42;
   p('base','#91ab79',4,.44,3,x,-.03,z,0,'leaf');
   p('base',wood,.23,h*.58,.23,x,h*.29,z);
-  p('base',h>3.6?'#587e58':'#879858',2.7,h*.75,2.6,x,h*.62,z,0,'leaf');
+  for(let j=0;j<11;j++){
+   const angle=j*2.4+x,radius=.86*(1-j/13),span=1.08+.27*Math.sin(z+j);
+   p('base',['#53684b','#72815a','#859268'][j%3],span,span*1.25,span,
+    x+Math.cos(angle)*radius,h*(.44+j*.045),z+Math.sin(angle)*radius,angle,'leaf');
+  }
  }
  const build=finish();build(1);
- return {setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();m.material.dispose();m.dispose()})}};
+ return {group:g,setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();if(m.userData.release)m.userData.release();else m.material.dispose();m.dispose()})}};
 }
