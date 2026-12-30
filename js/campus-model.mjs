@@ -1,4 +1,4 @@
-import {finishMaterial,glazing} from './daylight.mjs';
+import {finishMaterial,glazing,bakeFloor} from './daylight.mjs';
 import {unit,plots} from './campus.mjs';
 const metal='#687479',wood='#967454',paper='#F6F2E6',green='#739263',ink='#313C41',amber='#ed992d',bamboo='#B99A68';
 const tau=Math.PI*2;
@@ -17,10 +17,11 @@ function kit(T,group,site){
   batches.get(key).push(item);parts.push(item);
  }
  function finish(){
-  const meshes=[];
+  const meshes=[],shapes=new Map();
   for(const items of batches.values()){
    const {stage,shape}=items[0];
-   const geo=shape==='round'?new T.CylinderGeometry(.5,.5,1,40):shape==='leaf'?new T.DodecahedronGeometry(.5):new T.BoxGeometry();
+   if(!shapes.has(shape))shapes.set(shape,shape==='round'?new T.CylinderGeometry(.5,.5,1,40):shape==='leaf'?new T.DodecahedronGeometry(.5):new T.BoxGeometry());
+   const geo=shapes.get(shape);
    const mat=finishMaterial(T,items[0].kind);
    const mesh=new T.InstancedMesh(geo,mat,items.length);
    mesh.name=stage;mesh.receiveShadow=true;mesh.castShadow=stage!=='glass';
@@ -32,10 +33,18 @@ function kit(T,group,site){
    });
    mesh.computeBoundingBox();group.add(mesh);meshes.push(mesh);
   }
+  bakeFloor(T,group,parts,site);
   const phases={base:0,frame:.14,slab:.26,wall:.37,glass:.58,roof:.65,fit:.74};
   for(const m of meshes){
    const plane=new T.Plane(new T.Vector3(0,-1,0),0);
    m.material.clippingPlanes=[plane];
+   if(m.material.isMeshStandardMaterial){
+    const full=m.material;
+    const low=new T.MeshLambertMaterial({clippingPlanes:[plane],transparent:full.transparent,
+     opacity:full.opacity,depthWrite:full.depthWrite});
+    m.userData.detail=enabled=>{m.material=enabled?full:low};
+    m.userData.release=()=>{full.dispose();low.dispose()};
+   }
   }
   return p=>{
    for(const m of meshes){
@@ -300,6 +309,11 @@ export function assemble(T,b,group,redraw=()=>{}){
      fit(wood,2,.1,.8,x,y+.77,z);
      for(const j of [-1,1])fit(metal,.08,.74,.64,x+j*.85,y+.37,z);
      fit(ink,.65,.12,.62,x,y+.45,z-.72);
+     for(const side of [-1,1]){
+      fit(metal,.035,.42,.035,x+side*.26,y+.21,z-.48);
+      fit(metal,.035,.42,.035,x+side*.26,y+.21,z-.95);
+     }
+     fit(ink,.49,.022,.17,x,y+.833,z+.22);
      fit(ink,.65,.46,.1,x,y+.68,z-1);
      fit(metal,.13,.41,.13,x,y+.98,z);
      fit(S?['#344451','#b16b45','#477467'][f]:ink,1.04,.62,.1,x,y+1.32,z);
@@ -388,5 +402,5 @@ export function landscape(T,scene){
   p('base',h>3.6?'#587e58':'#879858',2.7,h*.75,2.6,x,h*.62,z,0,'leaf');
  }
  const build=finish();build(1);
- return {setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();m.material.dispose();m.dispose()})}};
+ return {setProgress(q){g.visible=q>0;g.scale.setScalar(Math.max(.001,q))},dispose(){scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();if(m.userData.release)m.userData.release();else m.material.dispose();m.dispose()})}};
 }

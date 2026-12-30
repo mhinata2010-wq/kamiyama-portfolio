@@ -59,9 +59,36 @@ export function finishMaterial(T,kind){
    vec3 n=abs(normal);
    vec2 st=n.y>.5?p.xz:n.x>.5?p.zy:p.xy;
    vMapUv=st*${timber?'vec2(.55,2.0)':floor?'vec2(.833333)':'vec2(1.5)'};
-   vNormalMapUv=vMapUv;`);
+   vNormalMapUv=vMapUv;
+   #ifdef USE_AOMAP
+    vAoMapUv=p.xz/16.+.5;
+   #endif`);
  };
  mat.customProgramCacheKey=()=>kind;
  mat.addEventListener('dispose',()=>{mat.map.dispose();mat.normalMap.dispose()});
  return mat;
+}
+
+// Static proximity mask in building coordinates. No screen-space pass.
+export function bakeFloor(T,group,parts,site){
+ if(!site?.floors||typeof document==='undefined')return;
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=256;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='white';ctx.fillRect(0,0,256,256);
+ ctx.translate(128,128);ctx.scale(16,16);
+ ctx.fillStyle='#999';
+ for(const p of parts){
+  if(p.y-p.h/2>.26||p.y+p.h/2<.21||p.stage==='glass')continue;
+  ctx.fillRect(p.x-p.w/2-.08,p.z-p.d/2-.08,p.w+.16,p.d+.16);
+ }
+ const blur=document.createElement('canvas');blur.width=blur.height=256;
+ const brush=blur.getContext('2d');
+ brush.filter='blur(3px)';brush.drawImage(canvas,0,0);
+ const mask=new T.CanvasTexture(blur);mask.flipY=false;
+ for(const m of group.children){
+  if(m.material?.customProgramCacheKey()!=='floor')continue;
+  m.material.aoMap=mask;
+  m.material.addEventListener('dispose',()=>mask.dispose());
+ }
 }

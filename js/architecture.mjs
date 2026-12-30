@@ -1,6 +1,7 @@
+import {daylight} from './daylight.mjs';
 import {assemble,landscape} from './campus-model.mjs';
 // Procedural architectural scene. Static links and generated illustration remain usable if loading fails.
-import {coloredBuildings,constructionOrder,frame,palette,galleryLayout,layoutBuildings} from './architecture-data.mjs';
+import {coloredBuildings,constructionOrder,frame,galleryLayout,layoutBuildings} from './architecture-data.mjs';
 import {createGalleryExhibit} from './architecture-exhibits.mjs';
 const stage=document.querySelector('[data-architecture-stage]');
 if(stage) initialize().catch(()=>fallback());
@@ -21,24 +22,23 @@ async function initialize(){
  const root=document.documentElement;
  const media=matchMedia('(prefers-reduced-motion: reduce)');
  const mobile=matchMedia('(max-width: 720px)');
- const scene=new T.Scene();scene.background=new T.Color(palette.Teal);
- // Basic architectural faces retain the palette; lit exhibit objects have shaded volume.
- scene.add(new T.HemisphereLight(0xfff1df,0xb9836d,2.0));
- const key=new T.DirectionalLight(0xfff7df,2.0);key.position.set(-4,8,6);scene.add(key);
- const fill=new T.DirectionalLight(0xc6e4ef,.45);fill.position.set(4,3,-2);scene.add(fill);
+ const scene=new T.Scene();scene.background=new T.Color('#e1e7ea');
+ const sky=daylight(T,scene);
+ scene.add(new T.HemisphereLight(0xfffbf3,0xe6c4a3,1.08));
+ const key=new T.DirectionalLight(0xffedd1,3.15);scene.add(key);
  const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>720,powerPreference:'low-power'});
- renderer.transmissionResolutionScale=.25;
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<=720?1:1.75));renderer.localClippingEnabled=true;renderer.outputColorSpace=T.SRGBColorSpace;
+ renderer.toneMapping=T.NeutralToneMapping;
+ renderer.localClippingEnabled=true;renderer.outputColorSpace=T.SRGBColorSpace;
  const camera=new T.OrthographicCamera(-1,1,1,-1,.01,130),perspectiveCamera=new T.PerspectiveCamera(50,1,.01,130);
  let projectionBlend=0;
  const target=new T.Vector3(),ray=new T.Raycaster(),pointer=new T.Vector2();
  // Cache the sun pass once the campus has finished assembling.
  renderer.shadowMap.enabled=innerWidth>720;
- renderer.shadowMap.type=T.BasicShadowMap;
+ renderer.shadowMap.type=T.PCFSoftShadowMap;
  key.castShadow=true;key.position.set(-9,15,7);
  Object.assign(key.shadow.camera,{left:-16,right:16,bottom:-16,top:16,near:.1,far:46});
  key.shadow.camera.updateProjectionMatrix();
- key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.016;key.shadow.bias=-.00025;
+ key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.005;key.shadow.bias=-.00025;
  renderer.shadowMap.autoUpdate=false;
  const models=new Map(),ordered=constructionOrder(coloredBuildings);
  let viewFrame,raf=0,last=0,elapsed=0,visible=true,selected=null,hovered=null,transition=null,destroyed=false,previousFocus=null;
@@ -84,7 +84,7 @@ async function initialize(){
   scene.add(group);
   return {b,group,plane,build,gallery,exhibit,textures};
  }
- function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){if(o.userData.art)o.material.map?.dispose();if(o.isInstancedMesh)o.dispose();o.geometry.dispose();o.material.dispose()}});scene.remove(m.group)}
+ function cleanupModel(m){m.exhibit?.dispose();m.textures?.forEach(t=>t.dispose());m.group.traverse(o=>{if(o.isMesh){if(o.userData.art)o.material.map?.dispose();if(o.isInstancedMesh)o.dispose();o.geometry.dispose();if(o.userData.release)o.userData.release();else o.material.dispose()}});scene.remove(m.group)}
  function construct(m,p){
   m.group.visible=p>0;
   m.build(p);
@@ -120,7 +120,16 @@ async function initialize(){
   return {position:pos,target:look,zoom:innerWidth<=720?.715:.78,perspective:1}
  }
  function ease(t){return t*t*(3-2*t)}
- function draw(){if(!destroyed&&visible&&!document.hidden){for(const model of models.values()){
+ let moving=false,settle=0;
+ function draw(){
+  if(destroyed||!visible||document.hidden)return;
+  const motion=moving||!!transition||state==='Constructing';
+  const dpr=Math.min(devicePixelRatio||1,mobileLayout?1:1.5);
+  const ratio=motion?Math.min(dpr,.68):dpr;
+  if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+  for(const model of models.values()){
+   const near=camera.position.distanceTo(model.group.position)<8;
+   for(const mesh of model.group.children)mesh.userData.detail?.(!motion&&near);
    const leaves=model.group.userData.leaves;
    if(!leaves)continue;
    const distance=camera.position.distanceTo(windowCenter(model));
@@ -128,7 +137,13 @@ async function initialize(){
    for(const {m,home,shift} of leaves)m.position.x=home+open*shift;
   }
   // Never run the full shadow pass per frame during a camera move.
-  renderer.render(scene,camera);updateRoomState()}}
+  sky.lamp.intensity=0;
+  if(panelId){
+   const m=models.get(panelId),w=windowCenter(m);
+   sky.lamp.position.set(w.x-.42,.82,w.z-.87);
+   sky.lamp.intensity=.24*T.MathUtils.smoothstep(w.z-camera.position.z+.6,0,.95);
+  }
+  renderer.render(scene,camera);updateRoomState()}
  function request(){if(!raf&&visible&&!document.hidden&&!destroyed)raf=requestAnimationFrame(tick)}
  function phase(name){hero.dataset.introPhase=name}
  function complete(){
@@ -161,7 +176,7 @@ async function initialize(){
   camera.left=-next.width/2;camera.right=next.width/2;camera.top=next.height/2;camera.bottom=-next.height/2;
   const changedLayout=!currentLayout||nextMobile!==mobileLayout,rebuild=!viewFrame||changedLayout||Math.abs(next.width/next.height-viewFrame.width/viewFrame.height)>.08;
   viewFrame=next;
-  if(rebuild){renderer.shadowMap.needsUpdate=true;for(const m of models.values())cleanupModel(m);models.clear();infrastructure?.dispose();currentLayout=layout;mobileLayout=nextMobile;infrastructure=landscape(T,scene);for(const b of constructionOrder(layout)){const m=create(b,next.bottom);models.set(b.id,m);construct(m,state==='Constructing'?0:1)}infrastructure.setProgress(state==='Constructing'?Math.max(0,Math.min(1,(elapsed-1240)/560)):1)}
+  if(rebuild){renderer.shadowMap.enabled=!nextMobile;renderer.shadowMap.needsUpdate=true;for(const m of models.values())cleanupModel(m);models.clear();infrastructure?.dispose();currentLayout=layout;mobileLayout=nextMobile;infrastructure=landscape(T,scene);for(const b of constructionOrder(layout)){const m=create(b,next.bottom);models.set(b.id,m);construct(m,state==='Constructing'?0:1)}infrastructure.setProgress(state==='Constructing'?Math.max(0,Math.min(1,(elapsed-1240)/560)):1)}
   if(['Idle','Hovering','Initializing','Constructing'].includes(state))apply(overview());
   else if(state==='Tour')syncScroll();
   else if(state==='Room'&&currentRoom){const m=models.get(currentRoom);m.exhibit.activate();apply(interiorPose(m))}
@@ -195,7 +210,16 @@ async function initialize(){
   const h=2*position.distanceTo(focus)*Math.tan(T.MathUtils.degToRad(fov/2));
   return {position,target:focus,zoom:viewFrame.height/h,perspective:1};
  }
- function focusPose(m){return windowDolly(m,2.1,55)}
+ function approach(m){
+  const front=windowCenter(m);
+  let reach=2.1;
+  for(const b of currentLayout){
+   const gap=b.position[2]-b.depth/2-front.z;
+   if(gap>0&&Math.abs(b.position[0]-front.x)<b.width/2+.3)reach=Math.min(reach,gap-.32);
+  }
+  return reach;
+ }
+ function focusPose(m){return windowDolly(m,approach(m),55)}
  function thresholdPose(m,inside=false){return windowDolly(m,inside?-.33:.10,55)}
  function interiorPose(m){
   const b=m.b,g=m.gallery,center=new T.Vector3(b.position[0],g.centerY,b.position[2]+g.back+.03);
@@ -207,7 +231,7 @@ async function initialize(){
  }
  function aerialPose(m){
   const b=m.b,roof=new T.Vector3(b.position[0],b.height-.1,b.position[2]+b.depth/2);
-  return {position:roof.clone().add(new T.Vector3(.12,6.5,5)),target:roof,zoom:1.35};
+  return {position:roof.clone().add(new T.Vector3(0,6.5,approach(m))),target:roof,zoom:1.35,perspective:1};
  }
  function blendPose(a,b,t){const q=ease(Math.max(0,Math.min(1,t)));return {position:a.position.clone().lerp(b.position,q),target:a.target.clone().lerp(b.target,q),zoom:Math.exp(Math.log(a.zoom)+(Math.log(b.zoom)-Math.log(a.zoom))*q),perspective:(a.perspective||0)+((b.perspective||0)-(a.perspective||0))*q}}
  // All visible artwork, props and labels are real meshes in the building.
@@ -312,7 +336,11 @@ async function initialize(){
   if(activeModel)showTour(activeModel,interactive);else{hideTour();delete stage.dataset.windowPhase}
   draw();
  }
- function onScroll(){if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;syncScroll()})}
+ function onScroll(){
+  if(!journey.classList.contains('journey-enabled')||manual)return;
+  moving=true;clearTimeout(settle);
+  settle=setTimeout(()=>{moving=false;draw()},180);
+  if(!scrollFrame)scrollFrame=requestAnimationFrame(()=>{scrollFrame=0;syncScroll()})}
  function configureExperience(){
   // Mobile is deliberately tap-first: no scroll-driven automatic entry, pinch,
   // progress indicator or camera controls are required.
@@ -359,7 +387,7 @@ async function initialize(){
  mobile.addEventListener('change',()=>{configureExperience();resize();if(!mobile.matches&&state==='Idle')syncScroll()});
  media.addEventListener('change',()=>{if(media.matches&&state==='Constructing')complete();configureExperience();resize();if(!media.matches&&state==='Idle'){syncScroll()}});
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();destroyed=true;if(raf)cancelAnimationFrame(raf);fallback()});
- addEventListener('pagehide',e=>{if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);raf=0;scrollFrame=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);infrastructure?.dispose();renderer.dispose()}});
+ addEventListener('pagehide',e=>{if(raf)cancelAnimationFrame(raf);if(scrollFrame)cancelAnimationFrame(scrollFrame);raf=0;scrollFrame=0;if(!e.persisted){destroyed=true;ro.disconnect();io.disconnect();models.forEach(cleanupModel);infrastructure?.dispose();sky.dispose();key.shadow.dispose();renderer.dispose()}});
  addEventListener('pageshow',e=>{if(e.persisted){
   let back=null,mode=null;try{back=sessionStorage.getItem('architecture-return');mode=sessionStorage.getItem('architecture-return-mode');sessionStorage.removeItem('architecture-return');sessionStorage.removeItem('architecture-return-mode')}catch{}
   if(mode==='tour')syncScroll();else if(back||currentRoom)closeRoom();draw();request()

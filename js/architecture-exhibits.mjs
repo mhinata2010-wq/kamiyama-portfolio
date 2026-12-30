@@ -70,7 +70,6 @@ export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
  const add=(geo,mat,x,y,z,parent=objects)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);parent.add(m);return m};
  const box=(w,h,d,x,y,z,col,parent=objects)=>add(new T.BoxGeometry(w,h,d),lit(col),x,y,z,parent);
  const cyl=(r1,r2,h,x,y,z,col,parent=objects,segments=24,extra={})=>add(new T.CylinderGeometry(r1,r2,h,segments),lit(col,extra),x,y,z,parent);
- const disk=(radius,x,y,z,col,parent=objects)=>{const o=add(new T.CircleGeometry(radius,32),flat(col),x,y,z,parent);o.rotation.x=-Math.PI/2;return o};
  const surface=(w,h,x,y,z,tex,parent=objects)=>add(new T.PlaneGeometry(w,h),flat(0xffffff,tex),x,y,z,parent);
  const paper='#F4E4C7',dark='#21303E',wood='#966345',light='#EDD5B5';
  const podium=(w=1.48,h=.56,d=.78)=>{box(w,h,d,0,h/2,0,'#A77C65');box(w+.035,.035,d+.035,0,h+.018,0,paper);return h+.036};
@@ -186,8 +185,13 @@ export function createGalleryExhibit(T,b,g,plane,meta,aspect,onTextureReady){
  const board=new T.Group();board.position.set(layout.labelX,layout.labelY,g.back+.035);root.add(board);
  box(layout.labelW+.025,layout.labelH+.025,.044,0,0,0,'#AB856C',board);
  surface(layout.labelW,layout.labelH,0,0,.024,label,board);
- // Soft graphically rendered contact shadow on the floor.
- const shadow=disk(.47,layout.objectX,g.floor+.010,layout.objectZ,'#835F56',root);shadow.scale.set(layout.maxW*.9,layout.maxD*.95,1);
+ // Fade the contact patch from the footprint of the scaled plinth.
+ const patch=document.createElement('canvas');patch.width=patch.height=128;
+ const ctx=patch.getContext('2d');ctx.filter='blur(9px)';
+ ctx.fillStyle='rgba(32,22,14,.55)';ctx.fillRect(18,18,92,92);
+ const alpha=new T.CanvasTexture(patch);textures.push(alpha);
+ const shadow=surface(size.x*s*1.48,size.z*s*1.48,layout.objectX,g.floor+.002,layout.objectZ,alpha,root);
+ shadow.rotation.x=-Math.PI/2;shadow.material.transparent=true;shadow.material.depthWrite=false;
  let active=false,disposed=false,loaded=0;
  function activate(){
   if(active||disposed)return;active=true;
