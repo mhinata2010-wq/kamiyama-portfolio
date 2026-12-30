@@ -3,7 +3,7 @@
 export function motionPass(T,source,canvas){
  const layer=canvas.ownerDocument.createElement('canvas');
  layer.setAttribute('aria-hidden','true');
- layer.style.pointerEvents='none';layer.style.visibility='hidden';
+ layer.style.contain='strict';layer.style.pointerEvents='none';layer.style.visibility='hidden';
  canvas.after(layer);
  const ctx=layer.getContext('2d',{alpha:false,willReadFrequently:true});
  let width=0,height=0,image,pixels,depth;
@@ -89,20 +89,36 @@ export function motionPass(T,source,canvas){
   if((!both&&det>=0)||Math.abs(det)<.08)return;
   const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(height,Math.ceil(Math.max(ay,by,cy)));
   const dx=((bz-az)*(cy-ay)-(cz-az)*(by-ay))/det,dy=((cz-az)*(bx-ax)-(bz-az)*(cx-ax))/det;
+  // Interpolate u/w and v/w once per scanline. The wall labels are nearly
+  // front-facing during entry and can cover most of the viewport.
+  let u0=0,v0=0,ux=0,uy=0,vx=0,vy=0;
+  if(tex){
+   u0=uv[ia*2]*az*tex.w;v0=(1-uv[ia*2+1])*az*tex.h;
+   const ub=uv[ib*2]*bz*tex.w-u0,uc=uv[ic*2]*cz*tex.w-u0;
+   const vb=(1-uv[ib*2+1])*bz*tex.h-v0,vc=(1-uv[ic*2+1])*cz*tex.h-v0;
+   ux=(ub*(cy-ay)-uc*(by-ay))/det;uy=(uc*(bx-ax)-ub*(cx-ax))/det;
+   vx=(vb*(cy-ay)-vc*(by-ay))/det;vy=(vc*(bx-ax)-vb*(cx-ax))/det;
+  }
   for(let y=y0;y<y1;y++){
    const a=(ay>y)!==(by>y),b=(by>y)!==(cy>y);
    const ab=ax+(y-ay)*(bx-ax)/(by-ay),bc=bx+(y-by)*(cx-bx)/(cy-by),ca=cx+(y-cy)*(ax-cx)/(ay-cy);
    const l=a?ab:ca,r=b?bc:ca;
    const start=Math.max(0,Math.ceil(Math.min(l,r))),end=Math.min(width,Math.ceil(Math.max(l,r)));
    let z=az+dx*(start-ax)+dy*(y-ay);
-   for(let x=start,j=y*width+x;x<end;x++,j++,z+=dx){
+   const stop=y*width+end;
+   if(!tex){
+    for(let j=y*width+start;j<stop;j++,z+=dx){
+     if(z>depth[j]){depth[j]=z;pixels[j]=tint}
+    }
+    continue;
+   }
+   let u=u0+ux*(start-ax)+uy*(y-ay),v=v0+vx*(start-ax)+vy*(y-ay);
+   for(let j=y*width+start;j<stop;j++,z+=dx,u+=ux,v+=vx){
     if(z<=depth[j])continue;
     depth[j]=z;
-    if(!tex){pixels[j]=tint;continue}
-    const u=((x-ax)*(cy-ay)-(y-ay)*(cx-ax))/det,v=((bx-ax)*(y-ay)-(by-ay)*(x-ax))/det;
-    const A=(1-u-v)*az/z,B=u*bz/z,C=v*cz/z;
-    const s=A*uv[ia*2]+B*uv[ib*2]+C*uv[ic*2],t=A*uv[ia*2+1]+B*uv[ib*2+1]+C*uv[ic*2+1];
-    pixels[j]=tex.rgba[Math.min(tex.h-1,Math.floor((1-t)*tex.h))*tex.w+Math.min(tex.w-1,Math.floor(s*tex.w))];
+    const w=1/z;
+    const col=Math.max(0,Math.min(tex.w-1,(u*w)|0)),row=Math.max(0,Math.min(tex.h-1,(v*w)|0));
+    pixels[j]=tex.rgba[row*tex.w+col];
    }
   }
  }
@@ -187,11 +203,11 @@ export function motionPass(T,source,canvas){
    prepare(group);
    for(const cell of rooms.get(group))if(frustum.intersectsBox(cell.bounds))paint(cell.parts,camera.position);
   }
-  if(layer.style.visibility!=='visible')layer.style.visibility='visible';
+  if(layer.style.visibility!=='visible'){layer.style.visibility='visible';layer.style.willChange='transform'}
   ctx.putImageData(image,0,0);
  }
  return {draw,prepare,previews(){
   for(const cell of campus)for(const part of cell.parts)if(part.mesh.material.isMeshBasicMaterial)preview(part);
   for(const room of rooms.values())for(const cell of room)for(const part of cell.parts)preview(part);
- },hide(){layer.style.visibility='hidden'},dispose(){layer.remove();box.dispose();leaf.dispose();round.dispose()}};
+ },hide(){layer.style.visibility='hidden';layer.style.willChange='auto'},dispose(){layer.remove();box.dispose();leaf.dispose();round.dispose()}};
 }
