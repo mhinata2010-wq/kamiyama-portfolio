@@ -1,5 +1,6 @@
-// Survey coordinates in metres, north positive. Only the renderer reverses Z.
-export const unit=.36;
+// Survey coordinates in metres, north positive. One scene unit is one metre; only the
+// renderer reverses Z.
+export const unit=1;
 /** @type {[string,string,number,number,number,number,number,number,number,number][]} */
 const rows=[
  ['B-01','BAMBOO',-17,-13,12,10,5.2,3.8,1,1.8],
@@ -10,9 +11,7 @@ const rows=[
  ['C-01','IN DEVELOPMENT',20,-12,16,14,10,10,0,4]
 ];
 export const campus=rows.map(([id,name,x,z,width,depth,height,eave,floors,door])=>({
- id,name,x,z,position:[x,0,z],rotation:0,width,depth,height,eave,floors,door,
- materials:{wall:name==='BAMBOO'?'#E9E1D0':'#D5D2CB',frame:['BAMBOO','DESIGN'].includes(name)?'#967454':'#B9B7B1',
- glass:name==='BAMBOO'?'#DCE9E9':'#E7F0F2',floor:name==='DESIGN'?'#BEBBB4':'#C7C4BC',roof:name==='BAMBOO'?'#464B4D':'#45494C'}
+ id,name,x,z,position:[x,0,z],rotation:0,width,depth,height,eave,floors,door
 }));
 export const plots=[
  {name:'CUTTING',state:null,x:-4,z:3.4},
