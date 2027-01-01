@@ -43,3 +43,4 @@ a:focus-visible,button:focus-visible{outline:2px solid #000;outline-offset:3px}
 /* A fully opaque fixed header makes Chromium cull the part of the WebGL layer it covers,
    which leaves a strip of the sticky hero undrawn. 0.998 keeps the same white. */
 .architecture-experience .architecture-page .header{background-color:rgba(255,255,255,.998)!important}
+.architecture-experience .architecture-copy,.architecture-loading .architecture-copy{top:clamp(104px,14vh,136px)}
