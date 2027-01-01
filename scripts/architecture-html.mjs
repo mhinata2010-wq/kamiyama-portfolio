@@ -3,7 +3,7 @@ import {projects} from './content.mjs';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const info=b=>projects.find(p=>p.slug===b.projectId)||({slug:b.projectId,title:b.projectId==='skills'?'Skills / Capabilities':'About / Philosophy',category:b.projectId==='skills'?'専門領域':'制作思想',summary:b.projectId==='skills'?'制作実績に基づく専門領域と対応可能な業務。':'見えにくい価値を、人に届く形へ。',role:b.projectId==='skills'?'対応できること':'制作に対する考え方'});
 export function fallback(){
- return '<img src="/images/campus-overview.png" alt="中央広場を囲む5棟と工事区画の俯瞰図" width="1440" height="900">';
+ return '<img src="/images/campus-overview.webp" alt="中央広場を囲む5棟と工事区画の俯瞰図" width="1440" height="900">';
 }
 export function architecture({cover}){
  const links=[...coloredBuildings,...directWorks].filter(b=>b.detailUrl).map(b=>{const p=info(b);return `<li><a href="${b.detailUrl}" data-building-link="${b.id}"><span class="building-swatch" style="--building-color:${b.baseColor||'#000'}" aria-hidden="true"></span><span>${esc(p.title)}</span><span aria-hidden="true">↗</span></a></li>`}).join('');

@@ -2,11 +2,11 @@
 // clearance in the unit tests. World metres, eye height 1.60 m above the floor.
 /** Local eye/target per building; `via` is a clear point above the forecourt. */
 export const views=Object.freeze({
- BAMBOO:{approach:[[2.6,1.6,13.6],[.5,1.9,4.2]],via:[[3,10,24],[0,1.5,0]],interior:[[2.6,1.68,4.25],[2.55,1.42,-1.5]],work:[[2.5,1.55,1.75],[3.35,1.16,-.8]]},
+ BAMBOO:{approach:[[2.6,1.6,13.6],[.5,1.9,4.2]],via:[[3,10,24],[0,1.5,0]],threshold:3.85,interior:[[2.45,1.68,3.4],[2.75,1.42,-1.6]],work:[[2.5,1.55,1.75],[3.35,1.16,-.8]]},
  DESIGN:{approach:[[-4.6,1.6,14.5],[.2,2.5,4]],via:[[-11,10,17.5],[0,1.5,0]],interior:[[-2.5,1.68,4.9],[1.15,1.52,-2.6]],work:[[-.9,1.6,.7],[-.9,1.62,-2.6]]},
- FIELDNOTE:{approach:[[6.4,1.6,13.2],[-.3,3.3,2.5]],via:[[9,10.5,22],[0,2.5,0]],interior:[[-2.0,1.68,3.9],[.55,1.48,-1.9]],work:[[.2,1.6,1.15],[.2,1.5,-1.9]]},
+ FIELDNOTE:{approach:[[6.4,1.6,13.2],[-.3,3.3,2.5]],via:[[8,10.5,22],[0,2.5,0]],interior:[[-2.0,1.68,3.9],[.55,1.48,-1.9]],work:[[.2,1.6,1.15],[.2,1.5,-1.9]]},
  SKILLS:{approach:[[6.0,1.6,17.5],[.4,4.9,2.5]],via:[[6.5,11,17],[0,3,0]],interior:[[1.9,1.68,3.9],[-1.1,1.5,-1.3]],work:[[-.9,1.6,1.7],[-.9,1.5,-1.3]]},
- ABOUT:{approach:[[-4.8,1.6,13.6],[-.3,2.2,3]],via:[[-4.5,10,17],[0,1.5,0]],interior:[[-2.15,1.68,3.95],[-2.75,1.46,-1.8]],work:[[-2.9,1.6,1.1],[-3.05,1.5,-1.9]]}
+ ABOUT:{approach:[[-4.8,1.6,13.6],[-.3,2.2,3]],via:[[-4.5,10,17],[0,1.5,0]],threshold:3.8,interior:[[-2.15,1.68,3.7],[-2.75,1.46,-1.8]],work:[[-2.9,1.6,1.1],[-3.05,1.5,-1.9]]}
 });
 const rad=Math.PI/180,mix=(a,b,t)=>a+(b-a)*t,mix3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 /** Keeps the horizontal field useful on portrait screens without going fisheye. */
@@ -25,7 +25,7 @@ export function buildingPoses(b,aspect){
  return {
   via:pose(v.via,42,50),approach:pose(v.approach,48,62),
   portal:pose([[0,1.66,k+2.6],[mix(0,v.interior[1][0],.3),1.62,-1]],54,62),
-  threshold:pose([[0,1.68,k-.3],[mix(0,v.interior[1][0],.7),1.55,v.interior[1][2]]],58,64),
+  threshold:pose([[0,1.68,v.threshold??k-.3],[mix(0,v.interior[1][0],.7),1.55,v.interior[1][2]]],58,64),
   interior:pose(v.interior,58,70),work:pose(v.work,46,56)};
 }
 /** C1 path through poses: cubic Hermite with chord-length knots and zero end velocity by easing. */

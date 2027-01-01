@@ -40,15 +40,15 @@ export function design(T,b,kit){
  const x0=-a-.35,x1=a+.35,zS=k+1.35,zN=-k-.25,n=30;
  const X=i=>x0+(x1-x0)*i/n,top=x=>rise(Math.min(a,Math.max(-a,x)))+.16-(x<-a?(-a-x)*.18:0);
  for(let i=0;i<n;i++){
-  const l=X(i),r=X(i+1),u=top(l),v=top(r),north=r<=notchX+.24?notchZ-.25:zN;
+  const l=X(i),r=X(i+1),u=top(l),v=top(r),north=r<=notchX+.24?notchZ-.08:zN;
   quad('zinc',[[l,u,zS],[r,v,zS],[r,v,north],[l,u,north]]);
   quad('cedar',[[l,u-.2,north],[r,v-.2,north],[r,v-.2,zS],[l,u-.2,zS]],{grainAlong:true,color:'#f6ece0'});
   box('zinc',.012,.034,zS-north,l,u+.015,(zS+north)/2,{stage:'roof',bevel:.002});
   const L=Math.hypot(r-l,v-u),t=Math.atan2(v-u,r-l);
   for(const z of [zS,north])box('bronze',L+.004,.225,.02,(l+r)/2,(u+v)/2-.095,z,{stage:'roof',tilt:t,bevel:0});
  }
- for(const [x,zn] of [[x0,notchZ-.25],[x1,zN]])box('bronze',.02,.225,zS-zn,x,top(x)-.095,(zS+zn)/2,{stage:'roof'});
- for(const [z,x,w] of [[notchZ-.25,0,0]])box('bronze',.02,.225,notchZ-.25-zN,notchX+.15,top(notchX)-.095,(notchZ-.25+zN)/2,{stage:'roof'});
+ for(const [x,zn] of [[x0,notchZ-.08],[x1,zN]])box('bronze',.02,.225,zS-zn,x,top(x)-.095,(zS+zn)/2,{stage:'roof'});
+ for(const [z,x,w] of [[notchZ-.08,0,0]])box('bronze',.02,.225,notchZ-.08-zN,notchX+.15,top(notchX)-.095,(notchZ-.08+zN)/2,{stage:'roof'});
  // steel: paired columns outside the glass, curved purlins expressed inside
  for(const x of [-6.6,-3,3,6.6]){
   const t=rise(x)-.05;tube('steel',[x,.07,k+1.0],[x,t,k+1.0],.045,{sides:16});box('steel',.2,.015,.2,x,.078,k+1.0,{stage:'base'});

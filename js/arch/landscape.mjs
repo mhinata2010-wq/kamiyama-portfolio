@@ -56,8 +56,10 @@ export function createLandscape(T,scene,lib,buildings){
  const group=new T.Group();group.name='landscape';
  const tier=lib.tier,kit=createKit(T,group,lib,{seed:77,height:8}),{box,slab,mesh,instance,tube,rnd}=kit;
  // lawn: one fine disc, tinted by slow noise so the texture does not repeat to the eye
- const lawn=new T.CircleGeometry(47,64);{const ring=new T.RingGeometry(0,47,96,30);lawn.copy(ring);ring.dispose();lawn.rotateX(-Math.PI/2);lawn.translate(2,0,-2);
-  const p=lawn.attributes.position,c=new Float32Array(p.count*3),uv=lawn.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),k=.94+.10*Math.sin(x*.31+z*.17)+.08*Math.sin(z*.43-x*.12+1)+.05*Math.sin(x*.9)*Math.sin(z*.8);c.set([k*1.02,k,k*.94],i*3);uv.setXY(i,x,z)}lawn.setAttribute('color',new T.BufferAttribute(c,3))}
+ const lawn=new T.CircleGeometry(47,64);{const ring=new T.RingGeometry(0,96,96,48);lawn.copy(ring);ring.dispose();lawn.rotateX(-Math.PI/2);lawn.translate(2,0,-2);
+  const p=lawn.attributes.position,c=new Float32Array(p.count*3),uv=lawn.attributes.uv;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),k=.94+.10*Math.sin(x*.31+z*.17)+.08*Math.sin(z*.43-x*.12+1)+.05*Math.sin(x*.9)*Math.sin(z*.8);c.set([k*1.02,k,k*.94],i*3);uv.setXY(i,x,z);
+   // the meadow runs on to the south and dips under the woodland floor to the north
+   const r=Math.hypot(x-2,z+2);if(r>45){const t=Math.min(1,Math.max(0,(z-2)/16)),s=t*t*(3-2*t);p.setY(i,terrain(x,z)-(1-s)*Math.min(1.2,(r-45)*.3)+.02*s)}}lawn.computeVertexNormals();lawn.setAttribute('color',new T.BufferAttribute(c,3))}
  const lawnMesh=new T.Mesh(lawn,lib.get('grass'));lawnMesh.receiveShadow=true;lawnMesh.name='lawn';group.add(lawnMesh);
  // hills
  const rings=44,seg=120,far=560,pos=[],uv=[],col=[],idx=[];

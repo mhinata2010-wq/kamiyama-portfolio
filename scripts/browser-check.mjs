@@ -28,8 +28,15 @@ async function scrollRoom(page,i){
  assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<=v.width+1&&r.y+r.height<=v.height+1);
  await page.waitForFunction(()=>{const s=document.querySelector('[data-architecture-stage]');return s.dataset.exhibitImages===s.dataset.exhibitExpectedImages},{},{timeout:45000});
 }
+/** Point on the canvas just below a building's pin, i.e. on the building itself. */
+async function onBuilding(page,id){
+ const pin=await page.locator('[data-go="'+id+'"]').boundingBox(),view=page.viewportSize();
+ return [pin.x+pin.width/2,pin.y+pin.height+Math.min(view.width*.05,46)];
+}
 const base = process.env.PORTFOLIO_TEST_URL || 'http://127.0.0.1:8000';
 const browser=await chromium.launch({executablePath:process.env.CHROME,headless:true,args:["--enable-unsafe-swiftshader","--use-angle=swiftshader"]});
+// SECTION=tour|rooms|responsive|pages|mobile runs one part, so they can run side by side.
+const section=name=>!process.env.SECTION||process.env.SECTION===name;
 const errors=[];
 const report=[];
 await mkdir('test-artifacts',{recursive:true});
@@ -37,6 +44,7 @@ try {
  const context=await browser.newContext({viewport:{width:1440,height:900}});
  const page=await context.newPage();
  page.on('pageerror',e=>errors.push(e.message));
+ if(section('tour')){
  await page.goto(base+'/',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('[data-intro-phase="name"]',{timeout:45000});
  assert.equal(await page.locator('.intro-name,.architecture-kicker').count(),0);
@@ -65,10 +73,22 @@ try {
  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
  await page.waitForSelector('[data-state="Idle"]');
  assert.equal(await page.locator('.architecture-room').isVisible(),false);
- const stageRect=await page.locator('.architecture-stage').boundingBox();
- await page.mouse.click(stageRect.x+stageRect.width*.27,stageRect.y+stageRect.height*.61);
+ }
+ if(section('rooms')){
+ await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+ await page.waitForSelector('[data-state="Idle"]',{timeout:60000});
+ assert.equal(await page.locator('.stage-pin:visible').count(),tourIds.length);
+ await page.mouse.click(...await onBuilding(page,'b-fieldnote'));
+ await page.waitForSelector('[data-state="Focusing"],[data-state="Entering"]',{timeout:45000});
+ await page.screenshot({path:'test-artifacts/moving-to-building.png',animations:'allow'});
  await page.waitForSelector('[data-state="Room"]',{timeout:45000});
+ assert.equal(await page.locator('.stage-location').innerText().then(t=>t.includes('FIELDNOTE')),true);
+ // step up to the work, then back to the room
+ await page.getByRole('button',{name:'作品に近づく'}).click();
+ await page.getByRole('button',{name:'空間を見る'}).waitFor();
+ await page.waitForFunction(()=>document.querySelector('.stage-location span').textContent==='展示作品',{},{timeout:45000});
  await page.getByRole('button',{name:'展示室を閉じて建築群に戻る'}).click();
+ await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
  await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
  await page.locator('[data-building-link="b-fieldnote"]').focus();
  await page.keyboard.press('Enter');
@@ -85,13 +105,14 @@ try {
  await page.goBack();
  await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
  report.push('Architecture: staged name/construction/portfolio, five unique procedural 3D galleries and image assets, no facade DOM overlay/step counter, reversible scroll, WebGL, keyboard/click entry, Escape exit');
+ }
  async function visit(path){
    const response=await page.goto(base+path,{waitUntil:'load'});
    assert.equal(response.status(),200,path);
    assert.equal(await page.locator('h1').count(),1);
    assert.equal(await page.locator('main').count(),1);
  }
- for(const width of [320,375,390,768,1024,1440,1920]){
+ if(section('responsive'))for(const width of [320,375,390,768,1024,1440,1920]){
    await page.setViewportSize({width,height:900});
    for(const path of ['/','/works/','/works/fieldnote/','/works/zone/','/skills/','/contact/']){
      await visit(path);
@@ -100,10 +121,20 @@ try {
    }
    report.push('Responsive '+width+'px: six main routes without horizontal overflow');
  }
+ if(section('pages')){
  await page.setViewportSize({width:1440,height:900});
  await visit('/');
  await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
  await page.screenshot({path:'test-artifacts/home-desktop.png',fullPage:false,animations:'disabled'});
+ // manual quality switch: a saved choice is honoured, and one press steps to the next tier
+ const stage=page.locator('[data-architecture-stage]');
+ await page.evaluate(()=>localStorage.setItem('architecture-quality','medium'));await page.reload();
+ await page.waitForSelector('[data-state="Idle"]',{timeout:60000});
+ assert.equal(await stage.getAttribute('data-quality'),'medium');
+ await page.getByRole('button',{name:'描画品質を切り替える'}).click({timeout:60000});
+ await page.waitForFunction(()=>document.querySelector('[data-architecture-stage]').dataset.quality==='low',{},{timeout:60000});
+ assert.equal(await page.evaluate(()=>localStorage.getItem('architecture-quality')),'low');
+ await page.evaluate(()=>localStorage.removeItem('architecture-quality'));
  await page.locator('header nav a[href="/works/"]').click();
  await page.waitForURL('**/works/');
  assert.equal(await page.locator('.project-card:visible').count(),5);
@@ -133,10 +164,19 @@ try {
  assert.equal(await page.locator('form').evaluate(f=>f.checkValidity()),false);
  assert.ok(await page.locator('input[type="email"][required]').count());
  // Intentionally never submit a real form.
+ }
+ if(section('mobile')){
  await page.emulateMedia({reducedMotion:'reduce'});
  await visit('/');
  await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
  assert.equal(await page.locator('#architecture-skip').isVisible(),false);
+ for(const id of tourIds){ // every building opens directly from its pin
+  await page.locator('[data-go="'+id+'"]').click();
+  await page.waitForSelector('[data-state="Room"]',{timeout:45000});
+  assert.equal(await page.locator('[data-room="'+id+'"]').isVisible(),true);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-state="Idle"]',{timeout:45000});
+ }
  assert.equal(await page.locator('.journey-enabled').count(),0);
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.locator('.journey-enabled').count(),0);
@@ -153,10 +193,8 @@ try {
  await mobileTour.goto(base+'/');
  await mobileTour.waitForSelector('[data-state="Idle"]',{timeout:45000});
  assert.equal(await mobileTour.locator('.journey-enabled').count(),0);
- const canvas=mobileTour.locator('#architecture-canvas');
- await canvas.evaluate(e=>e.scrollIntoView({block:'end',behavior:'instant'}));
- const bounds=await canvas.boundingBox();
- await mobileTour.touchscreen.tap(bounds.x+bounds.width*.26,bounds.y+bounds.height*.46);
+ await mobileTour.locator('#architecture-canvas').evaluate(e=>e.scrollIntoView({block:'end',behavior:'instant'}));
+ await mobileTour.touchscreen.tap(...await onBuilding(mobileTour,'b-fieldnote'));
  await mobileTour.waitForSelector('[data-state="Room"]',{timeout:45000});
  assert.equal(await mobileTour.locator('[data-room="b-fieldnote"]').isVisible(),true);
  await mobileTour.locator('.room-close').tap();
@@ -189,7 +227,8 @@ try {
  await blocked.locator('[data-building-link="b-zone"]').click();
  await blocked.waitForURL('**/works/zone/');
  await fallbackContext.close();
+ }
  assert.equal(errors.length,0,errors.join('\n'));
- report.push('PASS: architecture, filter & index, case detail + skills link, back navigation, native media, form validation without send, reduced motion, and no-JS browsing; zero page errors.');
+ report.push(process.env.SECTION?'PASS: '+process.env.SECTION:'PASS: architecture, filter & index, case detail + skills link, back navigation, native media, form validation without send, reduced motion, and no-JS browsing; zero page errors.');
  console.log(report.join('\n'));
 }finally{await browser.close()}
