@@ -54,18 +54,18 @@ export function frame(aspect, data=layoutBuildings(aspect), mobile=isMobileAspec
  const localProject=xyz=>[dot(xyz,basisRight),dot(xyz,basisUp),dot(xyz,basisView)];
  const bounds=data.map(building=>{const p=buildingCorners(building).map(localProject);return {left:Math.min(...p.map(v=>v[0])),right:Math.max(...p.map(v=>v[0])),top:Math.max(...p.map(v=>v[1])),bottom:Math.min(...p.map(v=>v[1]))}});
  let l=Math.min(...bounds.map(b=>b.left)),r=Math.max(...bounds.map(b=>b.right)),t=Math.max(...bounds.map(b=>b.top)),b=Math.min(...bounds.map(b=>b.bottom));
- const pad=mobile?1.05:2.35;l-=pad;r+=pad;t+=pad*.62;b-=pad*.48;
+ const pad=mobile?2.92:6.53;l-=pad;r+=pad;t+=pad*.62;b-=pad*.48;
  let width=r-l,height=t-b;
  if(width/height>aspect)height=width/aspect;else width=height*aspect;
  const cx=(l+r)/2,cy=(t+b)/2,target=basisRight.map((v,i)=>v*cx+basisUp[i]*cy);
- return {width,height,cx,cy,target,bottom:0,position:target.map((v,i)=>v+basisView[i]*Math.max(width*1.08,23))};
+ return {width,height,cx,cy,target,bottom:0,position:target.map((v,i)=>v+basisView[i]*Math.max(width*1.08,64))};
 }
 export function adjacency(data=buildings){
  const bounds=data.map(projectionBounds), graph=Object.fromEntries(data.map(b=>[b.id,[]]));
  for(let i=0;i<data.length;i++)for(let j=i+1;j<data.length;j++){
   const a=bounds[i],b=bounds[j],p=data[i],q=data[j];
-  const projected=Math.min(a.right,b.right)-Math.max(a.left,b.left)>-.2&&Math.min(a.top,b.top)-Math.max(a.bottom,b.bottom)>-.25;
-  const physicallyNear=Math.abs(p.position[0]-q.position[0])<(p.width+q.width)/2+.35&&Math.abs(p.position[2]-q.position[2])<(p.depth+q.depth)/2+.35;
+  const projected=Math.min(a.right,b.right)-Math.max(a.left,b.left)>-.556&&Math.min(a.top,b.top)-Math.max(a.bottom,b.bottom)>-.694;
+  const physicallyNear=Math.abs(p.position[0]-q.position[0])<(p.width+q.width)/2+.97&&Math.abs(p.position[2]-q.position[2])<(p.depth+q.depth)/2+.97;
   if(projected||physicallyNear){graph[p.id].push(q.id);graph[q.id].push(p.id)}
  }
  return graph;
@@ -102,9 +102,10 @@ export const constructionOrder=data=>[...data].sort((a,b)=>project(b.position)[2
 export const coloredBuildings=allocate();
 export const explorableBuildings=coloredBuildings.filter(b=>b.detailUrl);
 
-// The gallery tunnel begins at a real ground-floor entrance. The same opening is
-// used by raycasting, approach, threshold crossing and the interior camera.
+// Clear interior volume used by the exhibition and the camera, in metres from the building
+// centre. `back` is the face of the wall that carries the interpretive panel.
+const interiors={BAMBOO:{back:-3.3,front:4.28},DESIGN:{back:-2.58,front:5.65},FIELDNOTE:{back:-1.93,front:4.45},SKILLS:{back:-1.26,front:4.58},ABOUT:{back:-1.82,front:4.39}};
 export function galleryLayout(b){
- const entrance={kind:'entrance',x:b.entrancePosition[0],y:b.entrancePosition[1],w:b.entranceSize[0],h:b.entranceSize[1]},front=b.depth/2,back=['BAMBOO','ABOUT'].includes(b.title)?.61:b.title==='FIELDNOTE'?.92:b.title==='SKILLS'?.36:-.18;
- return {window:entrance,front,back,tunnel:front-.34,left:-b.width/2+.1,right:b.width/2-.1,floor:.055,ceiling:1.095,centerY:.57};
+ const entrance={kind:'entrance',x:b.entrancePosition[0],y:b.entrancePosition[1],w:b.entranceSize[0],h:b.entranceSize[1]},{back,front}=interiors[b.title];
+ return {window:entrance,front:b.depth/2,back,tunnel:front,left:-b.width/2+.3,right:b.width/2-.3,floor:.15,ceiling:3.2,centerY:1.6};
 }

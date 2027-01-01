@@ -1,93 +1,88 @@
 # 建具・仕上表
 
-原点は広場中央。北が +Z。単位は m。[全建具の位置・寸法](openings.csv)。窓はサッシ芯間、入口は設計開口で記載。
+原点は広場中央。北が +Z。単位は m。[全建具の位置・寸法](openings.csv)。窓はガラスの見付寸法、入口は設計開口で記載。
 
 ## B-01 BAMBOO
 
 [図面](B-01.png) ・ [部材データ](B-01.json)
 
-窓 12 面、南入口 1、東の外階段出入口 0。
+ガラス面 15、南入口 1。
 
 
-| 工程 | インスタンス数 | 仕上色 |
+| 工程 | 部材数 | 材料 |
 |---|---:|---|
-| wall | 178 | #E9E1D0 / #B99A68 |
-| base | 9 | #967454 / #C7C4BC |
-| frame | 95 | #967454 / #687479 |
-| glass | 12 | #DCE9E9 |
-| roof | 66 | #646969 / #967454 |
-| fit | 181 | #998d74 / #967454 / #739263 / #313C41 / #B99A68 / #ffdb8e / #F6F2E6 |
-
-別形状の中庭屋根 #464B4D、円形床 #C7C4BC。
+| base | 57 | slate / concrete / bronze / gravel / steel |
+| frame | 39 | timber / bronze / steel |
+| glass | 105 | bronze / glass / rubber |
+| wall | 234 | board / bamboo |
+| roof | 142 | membrane / cedar / bronze / timber / bamboo |
+| fit | 133 | bamboo / concrete / oak / bronze / slate / timber / washi / steel |
 
 ## B-02 DESIGN
 
 [図面](B-02.png) ・ [部材データ](B-02.json)
 
-窓 14 面、南入口 1、東の外階段出入口 0。
+ガラス面 28、南入口 1。
 
 
-| 工程 | インスタンス数 | 仕上色 |
+| 工程 | 部材数 | 材料 |
 |---|---:|---|
-| base | 15 | #BEBBB4 / #967454 |
-| wall | 167 | #D5D2CB |
-| frame | 73 | #967454 / #687479 |
-| glass | 14 | #E7F0F2 |
-| roof | 70 | #45494C / #71777a |
-| slab | 2 | #F6F2E6 |
-| fit | 27 | #313C41 / #687479 / #ffffff / #882f37 / #967454 / #F6F2E6 |
+| base | 23 | polished / concrete / steel / galvanised |
+| wall | 20 | render / white / steel |
+| glass | 180 | aluminium / glass / rubber |
+| roof | 153 | zinc / cedar / bronze |
+| frame | 8 | steel |
+| fit | 153 | steel / lamp / oak / bronze / walnut / leather / galvanised / paper / timber / white / paint |
 
 ## B-03 FIELDNOTE
 
 [図面](B-03.png) ・ [部材データ](B-03.json)
 
-窓 31 面、南入口 1、東の外階段出入口 1。
+ガラス面 79、南入口 1。
 
 
-| 工程 | インスタンス数 | 仕上色 |
+| 工程 | 部材数 | 材料 |
 |---|---:|---|
-| base | 10 | #C7C4BC / #B9B7B1 |
-| slab | 87 | #C7C4BC / #687479 |
-| wall | 128 | #D5D2CB |
-| frame | 189 | #B9B7B1 / #687479 / #AEB8BD |
-| glass | 31 | #E7F0F2 |
-| roof | 39 | #C7C4BC / #687479 / #B9B7B1 / #596971 / #313C41 |
-| fit | 64 | #967454 / #687479 / #313C41 / #F6F2E6 |
+| base | 51 | polished / steel / galvanised |
+| frame | 162 | steel |
+| slab | 285 | steel / galvanised / concrete |
+| glass | 443 | steel / glass / rubber |
+| wall | 29 | board / aluminium / timber / steel |
+| fit | 235 | steel / galvanised / oak / leather / paper / lamp / paint |
+| roof | 118 | membrane / cedar / steel / panel / aluminium / concrete / galvanised |
 
 ## B-04 SKILLS
 
 [図面](B-04.png) ・ [部材データ](B-04.json)
 
-窓 46 面、南入口 1、東の外階段出入口 2。
+ガラス面 117、南入口 1。
 
 
-| 工程 | インスタンス数 | 仕上色 |
+| 工程 | 部材数 | 材料 |
 |---|---:|---|
-| base | 10 | #C7C4BC / #B9B7B1 |
-| slab | 174 | #C7C4BC / #687479 |
-| wall | 187 | #D5D2CB |
-| frame | 284 | #B9B7B1 / #687479 / #AEB8BD |
-| glass | 46 | #E7F0F2 |
-| roof | 39 | #C7C4BC / #687479 / #B9B7B1 / #596971 / #313C41 |
-| fit | 105 | #967454 / #687479 / #313C41 / #344451 / #F6F2E6 / #b16b45 / #477467 / #739263 |
+| base | 1 | polished |
+| slab | 226 | concrete / board / oak / steel / galvanised |
+| frame | 12 | board / steel |
+| glass | 660 | bronze / glass / rubber |
+| wall | 183 | board / cedar / bronze / white / steel |
+| fit | 234 | bronze / steel / lamp / oak / leather / paint / timber |
+| roof | 28 | board / zinc / deck / bronze / cedar / steel / panel |
 
 ## B-05 ABOUT
 
 [図面](B-05.png) ・ [部材データ](B-05.json)
 
-窓 16 面、南入口 1、東の外階段出入口 0。
+ガラス面 20、南入口 1。
 
 
-| 工程 | インスタンス数 | 仕上色 |
+| 工程 | 部材数 | 材料 |
 |---|---:|---|
-| base | 13 | #C7C4BC / #B9B7B1 |
-| wall | 61 | #D5D2CB |
-| frame | 106 | #B9B7B1 / #687479 / #967454 |
-| glass | 16 | #E7F0F2 |
-| roof | 66 | #b4a991 / #967454 |
-| fit | 13 | #998d74 / #827764 / #967454 / #839064 / #F6F2E6 |
-
-別形状の中庭屋根 #A09987。
+| base | 9 | polished / soil / bronze |
+| wall | 24 | charred / white / steel |
+| glass | 142 | bronze / glass / rubber |
+| frame | 14 | timber |
+| roof | 244 | membrane / cedar / bronze / timber / zinc |
+| fit | 197 | bark / concrete / oak / paint / steel / leather / timber |
 
 ## C-01 IN DEVELOPMENT
 
@@ -100,7 +95,11 @@
 - P-03　X 16 / Z -8.6　Planning
 - P-04　X 24 / Z -8.6　Idea
 
-| 工程 | インスタンス数 | 仕上色 |
+| 工程 | 部材数 | 材料 |
 |---|---:|---|
-| frame | 76 | #687479 / #F6F2E6 / #ed992d / #313C41 / #967454 |
-| base | 4 | #bfa990 |
+| base | 17 | gravel / soil / concrete / galvanised |
+| frame | 742 | paint / galvanised / steel / timber / bronze / concrete / oak |
+| slab | 8 | galvanised |
+| wall | 81 | galvanised / deck / cedar |
+| roof | 15 | timber |
+| glass | 2 | glass |

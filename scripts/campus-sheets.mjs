@@ -8,18 +8,20 @@ const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--
 const measures=[];
 try{
  for(const [width,height] of [[1440,900],[390,844]]){
-  const page=await browser.newPage({viewport:{width,height},hasTouch:width<500});
+  const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce',hasTouch:width<500});
   await page.route('**/js/architecture.mjs',async r=>{
    const response=await r.fetch();
-   await r.fulfill({response,body:(await response.text()).replace('function complete(){','function complete(){window.studio={T,models,scene,renderer,camera,draw,apply,interiorPose};')});
+   await r.fulfill({response,body:(await response.text()).replace('function complete(){','function complete(){window.studio={T,models,scene,renderer,camera,draw,apply,pipeline,lib};')});
   });
-  await page.goto(process.env.PORTFOLIO_TEST_URL||'http://127.0.0.1:8000/');
+  await page.goto((process.env.PORTFOLIO_TEST_URL||'http://127.0.0.1:8000/')+'?quality='+(process.env.QUALITY||'medium'));
   await page.waitForSelector('[data-state="Idle"]',{timeout:60000});
+  await page.waitForFunction(()=>studio.lib.pending===0,{},{timeout:60000});
   await page.waitForTimeout(450);
   await page.screenshot({path:out+(width===390?'mobile':'city')+'.png'});
   if(width===1440){
-   const raw=await page.evaluate(()=>{studio.draw();return studio.renderer.domElement.toDataURL().split(',')[1]});
-   await writeFile('images/campus-overview.png',Buffer.from(raw,'base64'));
+   // the static illustration shown while loading and when WebGL is unavailable
+   const raw=await page.evaluate(async()=>{const {renderer,pipeline,draw,camera,apply}=studio,{overviewPose}=await import('/js/arch/camera.mjs');camera.aspect=1.6;apply(overviewPose(1.6));camera.updateProjectionMatrix();renderer.setPixelRatio(1);renderer.setSize(1440,900,false);pipeline.setSize();draw();return renderer.domElement.toDataURL('image/webp',.84).split(',')[1]});
+   await writeFile('images/campus-overview.webp',Buffer.from(raw,'base64'));
    if(process.env.FALLBACK_ONLY)break;
   }
   const metrics=await page.evaluate(async()=>{
@@ -63,7 +65,7 @@ try{
      c.lookAt(target);renderer.render(scene,c);
      const scale=m?1:3;
      ctx.drawImage(renderer.domElement,x,y,640*scale,512*scale);
-     text(label+'    /    '+span+' m',x+12,y+514*scale);
+     text(label+'    /    '+(+span.toFixed(2))+' m',x+12,y+514*scale);
      ctx.fillRect(x+12,y+468*scale,640*scale*(m?1:5)/span,4);
      text(m?'1m':'5m',x+12,y+460*scale,15);
      return c;
